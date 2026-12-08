@@ -84,6 +84,25 @@ type OrchestratorConfig struct {
 	// memory for parallelism, and the trade is different at genesis than it
 	// is in the Soroban tail.
 	PrefetchBuffer int
+
+	// Optional tx-hash index output, built from transaction rows already decoded by the worker.
+	TxHashIndexEnabled  bool
+	TxHashNetwork       string
+	TxHashCatalogSecret [32]byte
+	TxHashWindowLedgers uint32
+	TxHashRunSize       int
+	TxHashDeferFinal    bool
+	TxHashArtifacts     []TxHashIndexArtifact
+	TxHashRunManifests  []string
+}
+
+type TxHashIndexArtifact struct {
+	IndexID     uint32 `json:"index_id"`
+	Path        string `json:"path"`
+	FirstLedger uint32 `json:"first_ledger"`
+	LastLedger  uint32 `json:"last_ledger"`
+	Entries     uint64 `json:"entries"`
+	SHA256      string `json:"sha256"`
 }
 
 // LineageRecord tracks one pipeline run's output for a specific table.

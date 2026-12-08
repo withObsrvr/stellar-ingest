@@ -14,12 +14,14 @@ package cli
 import (
 	"flag"
 	"fmt"
+	"os"
 	"runtime"
 	"time"
 
 	"github.com/spf13/pflag"
 	"github.com/withObsrvr/stellar-ingest/internal/app"
 	"github.com/withObsrvr/stellar-ingest/internal/domain"
+	"github.com/withObsrvr/stellar-ingest/internal/jobs"
 )
 
 // Values holds every flag the tool accepts.
@@ -72,6 +74,10 @@ type Values struct {
 	EnrichmentDryRun         bool
 	EnrichmentResume         bool
 	EnrichmentManifestSchema string
+	TxHashIndex              bool
+	TxHashNetwork            string
+	TxHashCatalogSecretFile  string
+	TxHashRunSize            int
 
 	// The global options §3 standardises. Quiet, Verbose and NoColor are
 	// presentation and never reach RunRequest: an operation does not know
@@ -159,6 +165,26 @@ var flagSpecs = []flagSpec{
 		Name: "network-passphrase", Usage: "Stellar network passphrase",
 		Kind: kindString, DefString: "Test SDF Network ; September 2015",
 		Target: func(v *Values) any { return &v.NetworkPassphrase },
+	},
+	{
+		Name: "tx-index", Usage: "Build a transaction-hash MPHF from the decoded transaction rows",
+		Kind: kindBool, DefBool: false,
+		Target: func(v *Values) any { return &v.TxHashIndex },
+	},
+	{
+		Name: "tx-index-network", Usage: "Network label stored in the index (defaults to --network; required for custom passphrases)",
+		Kind: kindString, DefString: "",
+		Target: func(v *Values) any { return &v.TxHashNetwork },
+	},
+	{
+		Name: "tx-index-catalog-secret-file", Usage: "File containing the 32-byte RPC-compatible transaction-index catalog secret (required with --tx-index)",
+		Kind: kindString, DefString: "",
+		Target: func(v *Values) any { return &v.TxHashCatalogSecretFile },
+	},
+	{
+		Name: "tx-index-run-size", Usage: "Maximum transaction hashes held in memory per sorted index run",
+		Kind: kindInt, DefInt: 1 << 20,
+		Target: func(v *Values) any { return &v.TxHashRunSize },
 	},
 	{
 		Name: "storage-type", Usage: "Backend storage type: GCS, S3, RPC, CAPTIVE_CORE, XDR, FS",
@@ -504,6 +530,27 @@ func (v *Values) Resolve() (app.RunRequest, []string, error) {
 	req.B2KeyID = creds.B2KeyID.Value
 	req.B2KeySecret = creds.B2KeySecret.Value
 	req.PgPassword = creds.PGPassword.Value
+	if req.TxHashIndex {
+		if req.TxHashNetwork == "" {
+			req.TxHashNetwork = v.Network
+		}
+		if req.TxHashNetwork == "" {
+			return app.RunRequest{}, nil, fmt.Errorf("--tx-index requires --network or --tx-index-network")
+		}
+		if v.TxHashCatalogSecretFile == "" {
+			return app.RunRequest{}, nil, fmt.Errorf("--tx-index requires --tx-index-catalog-secret-file")
+		}
+		secret, err := os.ReadFile(v.TxHashCatalogSecretFile)
+		if err != nil {
+			return app.RunRequest{}, nil, fmt.Errorf("read --tx-index-catalog-secret-file: %w", err)
+		}
+		if len(secret) != len(req.TxHashCatalogSecret) {
+			return app.RunRequest{}, nil, fmt.Errorf("--tx-index-catalog-secret-file must contain exactly %d bytes", len(req.TxHashCatalogSecret))
+		}
+		copy(req.TxHashCatalogSecret[:], secret)
+	} else if v.TxHashCatalogSecretFile != "" {
+		return app.RunRequest{}, nil, fmt.Errorf("--tx-index-catalog-secret-file requires --tx-index")
+	}
 	return req, notices, nil
 }
 
@@ -551,6 +598,10 @@ func (v *Values) request() app.RunRequest {
 		PgSSL:                    v.PgSSL,
 		TailLedgers:              v.TailLedgers,
 		EraID:                    v.EraID,
+		TxHashIndex:              v.TxHashIndex,
+		TxHashNetwork:            v.TxHashNetwork,
+		TxHashWindowLedgers:      jobs.TxHashWindowLedgers,
+		TxHashRunSize:            v.TxHashRunSize,
 		EnrichContractBalances:   v.EnrichContractBalances,
 		EnrichmentChunkSize:      v.EnrichmentChunkSize,
 		EnrichmentRunID:          v.EnrichmentRunID,

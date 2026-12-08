@@ -108,7 +108,12 @@ type RunRequest struct {
 	// --tail-ledgers: Number of recent ledgers to load into hot buffer
 	TailLedgers uint
 	// --era-id: Era identifier for DuckLake partitioning (optional)
-	EraID string
+	EraID               string
+	TxHashIndex         bool
+	TxHashNetwork       string
+	TxHashCatalogSecret [32]byte
+	TxHashWindowLedgers uint32
+	TxHashRunSize       int
 	// --enrich-contract-balances: Repair missing Bronze contract balance_holder and balance fields in place
 	EnrichContractBalances bool
 	// --enrichment-chunk-size: Ledgers per contract-balance enrichment transaction

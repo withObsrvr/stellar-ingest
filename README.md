@@ -117,6 +117,29 @@ several characters as a cluster of shorthands.
 recorded contract, enforced by `make parity-baseline` — a flag change that
 does not update it fails CI.
 
+### Transaction-hash index
+
+`--tx-index` builds RPC-compatible transaction-hash MPHF files alongside the
+Parquet output. The worker writes bounded sorted runs from the transaction rows
+it already decoded, then combines them into one index per 10,000,000-ledger
+window. Fee-bump inner transaction hashes are indexed as well. The final files
+and `txhash/index-manifest.json` live under the attempt output directory.
+
+```sh
+stellar-ingest extract --start 50000000 --end 50001000 \
+  --output-dir ./bronze --storage-type XDR --bucket ./xdr \
+  --network pubnet --tx-index \
+  --tx-index-catalog-secret-file ./rpc-catalog-secret.bin
+```
+
+The secret file must contain exactly 32 raw bytes, supplied from the RPC
+catalog configuration. It is never copied into output metadata; checkpoints
+record only its SHA-256 fingerprint. Changing the secret, network, or index
+settings starts a fresh checkpoint attempt. Keep the file protected like the
+RPC catalog secret. `--tx-index-run-size` bounds each worker's in-memory
+sorted run (default 1,048,576 hashes). The output is keyed for RPC lookup,
+while its file container follows the `stellar-tx-index` format.
+
 ### Global options
 
 | Flag | Meaning |

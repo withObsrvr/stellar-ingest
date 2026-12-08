@@ -79,7 +79,7 @@ are what a shared mapper would have to resolve first.
 **Status: further along than the handoff assumes.**
 
 Four of six backends — `RPC`, `GCS`, `S3`, `CAPTIVE_CORE` — already delegate to
-`stellar-raw-ledger-origin/source/ledgerstream` (pinned `v0.2.5`), in-process
+`stellar-raw-ledger-origin/source/ledgerstream` (pinned `v0.2.7`), in-process
 as a Go library rather than over gRPC, which is the shape the architecture
 prefers. `SDKStreamSource.StreamRange` already enforces ordering, bounded-range
 end, and incomplete-range detection.

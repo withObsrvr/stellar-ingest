@@ -19,7 +19,11 @@ package app
 // than silently misreading a renamed field, which is what §5 means by
 // "Version schemas" and what §10's compatibility gate asks to be documented.
 
-import "time"
+import (
+	"time"
+
+	"github.com/withObsrvr/stellar-ingest/internal/domain"
+)
 
 // SchemaRun identifies the run-result schema. Bump the version when a field
 // changes meaning or disappears; adding an optional field is compatible.
@@ -59,12 +63,13 @@ type RunResult struct {
 
 	Range *RangeResult `json:"range,omitempty"`
 
-	Extract   *ExtractResult   `json:"extract,omitempty"`
-	Validate  *ValidateResult  `json:"validate,omitempty"`
-	DuckLake  *DuckLakeResult  `json:"ducklake,omitempty"`
-	HotBuffer *HotBufferResult `json:"hot_buffer,omitempty"`
-	Chunks    *ChunksResult    `json:"chunks,omitempty"`
-	Repair    *RepairResult    `json:"repair,omitempty"`
+	Extract       *ExtractResult               `json:"extract,omitempty"`
+	Validate      *ValidateResult              `json:"validate,omitempty"`
+	DuckLake      *DuckLakeResult              `json:"ducklake,omitempty"`
+	HotBuffer     *HotBufferResult             `json:"hot_buffer,omitempty"`
+	Chunks        *ChunksResult                `json:"chunks,omitempty"`
+	TxHashIndexes []domain.TxHashIndexArtifact `json:"tx_hash_indexes,omitempty"`
+	Repair        *RepairResult                `json:"repair,omitempty"`
 	// Plan is the answer to --plan: what still needs building. Carried as
 	// text because jobs.FormatPlan is the authority on that rendering and
 	// duplicating it here would let the two drift.

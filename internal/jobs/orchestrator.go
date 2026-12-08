@@ -247,6 +247,29 @@ func (o *Orchestrator) Run(ctx context.Context) error {
 		return fmt.Errorf("%d worker(s) failed", len(errs))
 	}
 
+	if o.config.TxHashIndexEnabled {
+		var runPaths []string
+		for _, shard := range shards {
+			path := filepath.Join(o.config.OutputDir, "txhash", "shards", fmt.Sprintf("shard_%04d", shard.ID), "runs-manifest.json")
+			if _, err := os.Stat(path); err != nil {
+				return fmt.Errorf("transaction index runs missing for shard %d: %w", shard.ID, err)
+			}
+			relative, err := filepath.Rel(o.config.OutputDir, path)
+			if err != nil {
+				return err
+			}
+			o.config.TxHashRunManifests = append(o.config.TxHashRunManifests, relative)
+			runPaths = append(runPaths, path)
+		}
+		if !o.config.TxHashDeferFinal {
+			artifacts, err := BuildTxHashIndexesFromRuns(ctx, o.config.OutputDir, o.config.StartLedger, o.config.EndLedger, o.config.TxHashNetwork, o.config.TxHashCatalogSecret, runPaths)
+			if err != nil {
+				return fmt.Errorf("build transaction indexes: %w", err)
+			}
+			o.config.TxHashArtifacts = artifacts
+		}
+	}
+
 	// Reaching here means every shard returned without error, so the attempt
 	// IS complete and the manifest describing it is true.
 	//

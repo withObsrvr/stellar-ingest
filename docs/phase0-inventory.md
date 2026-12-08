@@ -178,7 +178,7 @@ committed suite passes in under a tenth of a second without any infrastructure.
 
 **Finding that changes Phase 3's scope.** Four of the six backends already
 delegate to `stellar-raw-ledger-origin/source/ledgerstream` (dependency pinned
-at `v0.2.5`), in-process as a Go library rather than over gRPC. The handoff
+at `v0.2.7`), in-process as a Go library rather than over gRPC. The handoff
 frames Phase 3 as "use `stellar-raw-ledger-origin` as the candidate canonical
 raw source"; for `RPC`, `GCS`, `S3`, and `CAPTIVE_CORE` that integration is
 already done, and done in the shape the architecture notes prefer — a library
