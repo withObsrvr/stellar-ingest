@@ -74,6 +74,8 @@ pre-1.0, so a minor bump may break (VER-2).
 
 ### Fixed
 
+- Updated Brotli to v1.2.7 to address reachable advisory GO-2026-6888 reported by govulncheck.
+
 - `splitSQLStatements` was not string-literal aware, so a semicolon inside a
   `COMMENT ON ... IS '...'` cut the statement mid-literal and the whole
   schema file failed to apply. It already handled semicolons in comments for
