@@ -17,7 +17,7 @@ package domain
 // It stays the COMMIT, not the release. Checkpoints compare it to decide
 // whether an interrupted attempt may resume, and lineage rows carry it as
 // pipeline_version; a release number is too coarse for either -- two builds
-// of v0.1.0 can decode differently. SemVer below is the release, and the two
+// of v0.2.0 can decode differently. SemVer below is the release, and the two
 // are reported side by side rather than one replacing the other.
 var Version = "dev"
 
@@ -26,9 +26,9 @@ var Version = "dev"
 // Baked rather than linked, because it is a property of the source tree: the
 // commit says which build, this says which release it is part of. A release
 // build may override it at link time from the tag, which is what makes a
-// tagged artifact say v0.1.0 and an untagged developer build say the version
+// tagged artifact say v0.2.0 and an untagged developer build say the version
 // the tree is working towards.
-var SemVer = "0.1.2"
+var SemVer = "0.2.0"
 
 // BuildDate is when the binary was built, RFC 3339 in UTC (CLI-13, DATA-3).
 //

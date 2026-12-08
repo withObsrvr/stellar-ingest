@@ -4,7 +4,7 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 Versioning: [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html). The tool is
 pre-1.0, so a minor bump may break (VER-2).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-08
 
 ### Added
 
@@ -12,8 +12,6 @@ pre-1.0, so a minor bump may break (VER-2).
   builds RPC-compatible transaction-hash MPHF artifacts, including fee-bump
   inner hashes. Chunked backfills combine runs after all chunks complete.
   See the README for the catalog-secret and output contract.
-
-### Added
 
 - **Reconstructed asset movements are now marked as such** (STL-3).
   `bronze.token_transfers_stream_v1` gains `event_provenance`:
@@ -74,7 +72,8 @@ pre-1.0, so a minor bump may break (VER-2).
 
 ### Fixed
 
-- Updated Brotli to v1.2.7 to address reachable advisory GO-2026-6888 reported by govulncheck.
+- Updated Brotli to v1.2.7 to address reachable advisory GO-2026-6888
+  reported by govulncheck.
 
 - `splitSQLStatements` was not string-literal aware, so a semicolon inside a
   `COMMENT ON ... IS '...'` cut the statement mid-literal and the whole
@@ -316,7 +315,8 @@ rather than whatever `main` happened to be.
   ([ADR 0002](docs/adr/0002-exception-credential-flags.md)); they are
   removed in the first release after that date.
 
-[unreleased]: https://github.com/withObsrvr/stellar-ingest/compare/v0.1.2...HEAD
+[unreleased]: https://github.com/withObsrvr/stellar-ingest/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/withObsrvr/stellar-ingest/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/withObsrvr/stellar-ingest/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/withObsrvr/stellar-ingest/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/withObsrvr/stellar-ingest/releases/tag/v0.1.0
