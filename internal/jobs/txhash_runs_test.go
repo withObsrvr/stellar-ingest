@@ -74,12 +74,27 @@ func TestOrchestratorIndexesRealTransactionHashesFromDecodedLedgers(t *testing.T
 	if err := orchestrator.Run(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	indexPath := filepath.Join(orchestrator.OutputDir(), "txhash", "indexes", "index_00000004_50000000_50000009.stx")
-	reader, err := txindex.Open(indexPath)
+	manifestBytes, err := os.ReadFile(orchestrator.ManifestPath())
 	if err != nil {
-		t.Fatalf("open generated index: %v", err)
+		t.Fatal(err)
 	}
-	defer reader.Close()
+	var attempt domain.AttemptManifest
+	if err := json.Unmarshal(manifestBytes, &attempt); err != nil {
+		t.Fatal(err)
+	}
+	readers := make(map[uint32]*txindex.Reader, len(attempt.TxHashIndexes))
+	defer func() {
+		for _, reader := range readers {
+			_ = reader.Close()
+		}
+	}()
+	for _, artifact := range attempt.TxHashIndexes {
+		reader, err := txindex.Open(filepath.Join(orchestrator.OutputDir(), artifact.Path))
+		if err != nil {
+			t.Fatalf("open index artifact %+v: %v", artifact, err)
+		}
+		readers[artifact.IndexID] = reader
+	}
 	source, err := adapters.NewXDRStreamSource(ledgerPath, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -109,6 +124,11 @@ func TestOrchestratorIndexesRealTransactionHashesFromDecodedLedgers(t *testing.T
 				}
 				var hash [32]byte
 				copy(hash[:], raw)
+				indexID := (item.Sequence - 2) / txHashWindowLedgers
+				reader := readers[indexID]
+				if reader == nil {
+					t.Fatalf("no index for ledger %d (window %d)", item.Sequence, indexID)
+				}
 				got, err := reader.Lookup(hash)
 				if err != nil || got != item.Sequence {
 					t.Fatalf("lookup %s = %d, %v; want ledger %d", *encoded, got, err, item.Sequence)
@@ -120,8 +140,12 @@ func TestOrchestratorIndexesRealTransactionHashesFromDecodedLedgers(t *testing.T
 	if expected == 0 {
 		t.Fatal("real fixture produced no transaction hashes")
 	}
-	if got := reader.Count(); got != expected {
-		t.Fatalf("indexed entries = %d, want %d outer and inner transaction hashes", got, expected)
+	var indexed uint64
+	for _, reader := range readers {
+		indexed += reader.Count()
+	}
+	if indexed != expected {
+		t.Fatalf("indexed entries = %d across %d windows, want %d outer and inner transaction hashes", indexed, len(readers), expected)
 	}
 }
 
