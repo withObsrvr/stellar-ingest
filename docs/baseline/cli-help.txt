@@ -107,6 +107,14 @@ Usage of stellar-ingest:
     	Number of recent ledgers to load into hot buffer (default 100000)
   -timeout duration
     	Abandon the run after this long, e.g. 30m or 4h; 0 means no limit
+  -tx-index
+    	Build a transaction-hash MPHF from the decoded transaction rows
+  -tx-index-catalog-secret-file string
+    	File containing the 32-byte RPC-compatible transaction-index catalog secret (required with --tx-index)
+  -tx-index-network string
+    	Network label stored in the index (defaults to --network; required for custom passphrases)
+  -tx-index-run-size int
+    	Maximum transaction hashes held in memory per sorted index run (default 1048576)
   -validate
     	Run quality validation checks after extraction
   -verbose

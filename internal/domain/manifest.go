@@ -18,17 +18,19 @@ import (
 const manifestSchemaVersion = 1
 
 type AttemptManifest struct {
-	SchemaVersion     int                      `json:"schema_version"`
-	AttemptID         string                   `json:"attempt_id"`
-	Status            string                   `json:"status"`
-	PipelineVersion   string                   `json:"pipeline_version"`
-	NetworkPassphrase string                   `json:"network_passphrase"`
-	SourceType        string                   `json:"source_type"`
-	SourceLocation    string                   `json:"source_location"`
-	RangeStart        uint32                   `json:"range_start"`
-	RangeEnd          uint32                   `json:"range_end"`
-	CreatedAt         time.Time                `json:"created_at"`
-	Tables            map[string]ManifestTable `json:"tables"`
+	SchemaVersion      int                      `json:"schema_version"`
+	AttemptID          string                   `json:"attempt_id"`
+	Status             string                   `json:"status"`
+	PipelineVersion    string                   `json:"pipeline_version"`
+	NetworkPassphrase  string                   `json:"network_passphrase"`
+	SourceType         string                   `json:"source_type"`
+	SourceLocation     string                   `json:"source_location"`
+	RangeStart         uint32                   `json:"range_start"`
+	RangeEnd           uint32                   `json:"range_end"`
+	CreatedAt          time.Time                `json:"created_at"`
+	Tables             map[string]ManifestTable `json:"tables"`
+	TxHashRunManifests []string                 `json:"tx_hash_run_manifests,omitempty"`
+	TxHashIndexes      []TxHashIndexArtifact    `json:"tx_hash_indexes,omitempty"`
 }
 
 type ManifestTable struct {
@@ -58,6 +60,8 @@ func WriteAttemptManifest(path, attemptID string, config OrchestratorConfig, lin
 		SourceType: config.StorageType, SourceLocation: config.Bucket,
 		RangeStart: config.StartLedger, RangeEnd: config.EndLedger,
 		CreatedAt: time.Now().UTC(), Tables: make(map[string]ManifestTable),
+		TxHashRunManifests: append([]string(nil), config.TxHashRunManifests...),
+		TxHashIndexes:      append([]TxHashIndexArtifact(nil), config.TxHashArtifacts...),
 	}
 
 	for _, table := range selectedOutputTables(config.OnlyTables) {

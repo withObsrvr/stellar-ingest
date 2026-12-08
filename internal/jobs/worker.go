@@ -158,6 +158,20 @@ func (w *Worker) Run(ctx context.Context) error {
 			effectiveShard.StartLedger = resumeFrom
 		}
 	}
+	var txHashCollector *txHashRunCollector
+	txHashRunsCommitted := false
+	if w.config.TxHashIndexEnabled {
+		collector, err := newTxHashRunCollector(w.config.OutputDir, w.shard, w.config.TxHashNetwork, w.config.TxHashCatalogSecret, w.config.TxHashWindowLedgers, w.config.TxHashRunSize)
+		if err != nil {
+			return fmt.Errorf("[Worker %d] initialize transaction index runs: %w", w.id, err)
+		}
+		txHashCollector = collector
+		defer func() {
+			if !txHashRunsCommitted {
+				_ = txHashCollector.Abort()
+			}
+		}()
+	}
 
 	// 3. Start prefetcher goroutine
 	prefetchCh := source.StreamRange(ctx, effectiveShard.StartLedger, effectiveShard.EndLedger)
@@ -192,6 +206,11 @@ func (w *Worker) Run(ctx context.Context) error {
 		ledgerData, err := w.extractLedger(meta)
 		if err != nil {
 			return fmt.Errorf("[Worker %d] extract ledger %d: %w", w.id, item.Sequence, err)
+		}
+		if txHashCollector != nil {
+			if err := txHashCollector.AddTransactions(ledgerData.Transactions); err != nil {
+				return fmt.Errorf("[Worker %d] index transactions from ledger %d: %w", w.id, item.Sequence, err)
+			}
 		}
 
 		// Accumulate into batch
@@ -231,6 +250,12 @@ func (w *Worker) Run(ctx context.Context) error {
 	// are written during Close, so a shard is not durable before this succeeds.
 	if err := w.writer.Close(); err != nil {
 		return fmt.Errorf("[Worker %d] finalize parquet: %w", w.id, err)
+	}
+	if txHashCollector != nil {
+		if _, _, err := txHashCollector.Finish(); err != nil {
+			return fmt.Errorf("[Worker %d] finalize transaction index runs: %w", w.id, err)
+		}
+		txHashRunsCommitted = true
 	}
 
 	// 7. Mark the fully finalized shard complete in the checkpoint.

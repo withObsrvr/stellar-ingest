@@ -168,7 +168,7 @@ func RunChunkedCommand(ctx context.Context, originalArgs []string, start, end, c
 		command := exec.CommandContext(ctx, executable, args...)
 		command.Stdout = &prefixWriter{prefix: label, out: os.Stdout, mu: &outMu, saw: &saw}
 		command.Stderr = &prefixWriter{prefix: label, out: os.Stderr, mu: &outMu, saw: &saw}
-		command.Env = os.Environ()
+		command.Env = append(os.Environ(), "STELLAR_INGEST_DEFER_TXHASH_INDEX=1")
 
 		err := command.Run()
 		skipped := err == nil && saw.Load()

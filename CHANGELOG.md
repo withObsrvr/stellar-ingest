@@ -8,6 +8,13 @@ pre-1.0, so a minor bump may break (VER-2).
 
 ### Added
 
+- Optional `--tx-index` extraction writes bounded per-shard sorted runs and
+  builds RPC-compatible transaction-hash MPHF artifacts, including fee-bump
+  inner hashes. Chunked backfills combine runs after all chunks complete.
+  See the README for the catalog-secret and output contract.
+
+### Added
+
 - **Reconstructed asset movements are now marked as such** (STL-3).
   `bronze.token_transfers_stream_v1` gains `event_provenance`:
   `cap67_observed` for protocol 23 and later, where CAP-67 events are read
@@ -46,10 +53,15 @@ pre-1.0, so a minor bump may break (VER-2).
 
 ### Changed
 
-- **The flake toolchain reconverged with `go.mod`.** `flake.lock` moves to a
-  nixpkgs carrying go1.26.10, so `nix build` no longer produces a binary
-  with the `crypto/x509` advisory that every other path had already closed.
-  The CI warning about the mismatch goes quiet.
+- **Protocol 30 ledger decoding uses Go SDK v0.9.0 and raw-ledger source
+  v0.2.7.** Protocol 30 changes `StellarValue` with new millisecond-resolution
+  union arms and adds muxed contract addresses to XDR. The previous v0.7.3
+  decoder cannot decode those ledger headers. Flowctl is upgraded to v0.1.1,
+  which requires Go 1.26.11.
+
+- **The flake toolchain now matches flowctl v0.1.1's Go requirement.**
+  `go.mod` requires Go 1.26.11, and the updated nixpkgs lock provides Go
+  1.27.4 for Nix builds.
 
   Worth knowing for next time: inside `nix develop`, `go version` reports
   the pinned toolchain even when the flake's own compiler is older, because
@@ -61,6 +73,8 @@ pre-1.0, so a minor bump may break (VER-2).
   byte-identical between the two, so nothing in the integration changed.
 
 ### Fixed
+
+- Updated Brotli to v1.2.7 to address reachable advisory GO-2026-6888 reported by govulncheck.
 
 - `splitSQLStatements` was not string-literal aware, so a semicolon inside a
   `COMMENT ON ... IS '...'` cut the statement mid-literal and the whole

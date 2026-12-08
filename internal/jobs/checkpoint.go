@@ -1,6 +1,8 @@
 package jobs
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -13,21 +15,26 @@ import (
 
 // CheckpointData tracks per-shard progress for resume capability.
 type CheckpointData struct {
-	AttemptID   string                  `json:"attempt_id"`
-	Version     string                  `json:"pipeline_version"`
-	StartLedger uint32                  `json:"start_ledger"`
-	EndLedger   uint32                  `json:"end_ledger"`
-	Workers     int                     `json:"workers"`
-	StorageType string                  `json:"storage_type"`
-	Bucket      string                  `json:"bucket"`
-	Network     string                  `json:"network_passphrase"`
-	EraID       string                  `json:"era_id,omitempty"`
-	LedgersFile uint32                  `json:"ledgers_per_file,omitempty"`
-	FilesPart   uint32                  `json:"files_per_partition,omitempty"`
-	OnlyTables  string                  `json:"only_tables,omitempty"`
-	Shards      map[int]ShardCheckpoint `json:"shards"`
-	StartedAt   time.Time               `json:"started_at"`
-	LastUpdated time.Time               `json:"last_updated"`
+	AttemptID               string                  `json:"attempt_id"`
+	Version                 string                  `json:"pipeline_version"`
+	StartLedger             uint32                  `json:"start_ledger"`
+	EndLedger               uint32                  `json:"end_ledger"`
+	Workers                 int                     `json:"workers"`
+	StorageType             string                  `json:"storage_type"`
+	Bucket                  string                  `json:"bucket"`
+	Network                 string                  `json:"network_passphrase"`
+	EraID                   string                  `json:"era_id,omitempty"`
+	LedgersFile             uint32                  `json:"ledgers_per_file,omitempty"`
+	FilesPart               uint32                  `json:"files_per_partition,omitempty"`
+	OnlyTables              string                  `json:"only_tables,omitempty"`
+	TxHashIndex             bool                    `json:"tx_hash_index,omitempty"`
+	TxHashNetwork           string                  `json:"tx_hash_network,omitempty"`
+	TxHashWindowLedgers     uint32                  `json:"tx_hash_window_ledgers,omitempty"`
+	TxHashRunSize           int                     `json:"tx_hash_run_size,omitempty"`
+	TxHashSecretFingerprint string                  `json:"tx_hash_secret_fingerprint,omitempty"`
+	Shards                  map[int]ShardCheckpoint `json:"shards"`
+	StartedAt               time.Time               `json:"started_at"`
+	LastUpdated             time.Time               `json:"last_updated"`
 }
 
 // ShardCheckpoint tracks progress for a single shard.
@@ -50,6 +57,11 @@ type CheckpointManager struct {
 // NewCheckpointManager creates or loads a checkpoint for the given output directory.
 func NewCheckpointManager(outputDir string, config domain.OrchestratorConfig) (*CheckpointManager, error) {
 	path := filepath.Join(outputDir, "checkpoint.json")
+	secretFingerprint := ""
+	if config.TxHashIndexEnabled {
+		sum := sha256.Sum256(config.TxHashCatalogSecret[:])
+		secretFingerprint = hex.EncodeToString(sum[:])
+	}
 
 	cm := &CheckpointManager{
 		path: path,
@@ -66,9 +78,12 @@ func NewCheckpointManager(outputDir string, config domain.OrchestratorConfig) (*
 			LedgersFile: config.LedgersPerFile,
 			FilesPart:   config.FilesPerPartition,
 			OnlyTables:  domain.TableSetKey(config.OnlyTables),
-			Shards:      make(map[int]ShardCheckpoint),
-			StartedAt:   time.Now(),
-			LastUpdated: time.Now(),
+			TxHashIndex: config.TxHashIndexEnabled, TxHashNetwork: config.TxHashNetwork,
+			TxHashWindowLedgers: config.TxHashWindowLedgers, TxHashRunSize: config.TxHashRunSize,
+			TxHashSecretFingerprint: secretFingerprint,
+			Shards:                  make(map[int]ShardCheckpoint),
+			StartedAt:               time.Now(),
+			LastUpdated:             time.Now(),
 		},
 	}
 
@@ -87,8 +102,13 @@ func NewCheckpointManager(outputDir string, config domain.OrchestratorConfig) (*
 			existing.LedgersFile == config.LedgersPerFile &&
 			existing.FilesPart == config.FilesPerPartition &&
 			existing.OnlyTables == domain.TableSetKey(config.OnlyTables) {
-			cm.data = *existing
-			return cm, nil
+			// The catalog secret is fingerprinted in the checkpoint, never stored.
+			if existing.TxHashIndex == config.TxHashIndexEnabled && existing.TxHashNetwork == config.TxHashNetwork &&
+				existing.TxHashWindowLedgers == config.TxHashWindowLedgers && existing.TxHashRunSize == config.TxHashRunSize &&
+				existing.TxHashSecretFingerprint == secretFingerprint {
+				cm.data = *existing
+				return cm, nil
+			}
 		}
 		// Config mismatch — start fresh.
 	} else if !os.IsNotExist(err) {

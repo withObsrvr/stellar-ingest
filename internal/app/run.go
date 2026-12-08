@@ -116,6 +116,26 @@ func Run(ctx context.Context, req RunRequest, deps Deps) (*RunResult, error) {
 	if err := domain.ValidateLedgerRange(startLedger, endLedger); err != nil {
 		return nil, exit.Wrap(exit.Usage, err)
 	}
+	if req.TxHashIndex {
+		if !extractRequested {
+			return nil, exit.Usagef("--tx-index requires ledger extraction")
+		}
+		if startLedger < 2 {
+			return nil, exit.Usagef("--tx-index cannot index ledgers before sequence 2")
+		}
+		if req.TxHashNetwork == "" {
+			return nil, exit.Usagef("--tx-index requires --network or --tx-index-network")
+		}
+		if req.TxHashRunSize < 1 {
+			return nil, exit.Usagef("--tx-index-run-size must be >= 1")
+		}
+		if req.TxHashWindowLedgers != jobs.TxHashWindowLedgers {
+			return nil, exit.Usagef("transaction index window must be %d ledgers for RPC compatibility", jobs.TxHashWindowLedgers)
+		}
+		if len(extractOnlySet) > 0 && !domain.TableSetIncludes(extractOnlySet, "transactions") {
+			return nil, exit.Usagef("--tx-index requires transactions in --only-tables")
+		}
+	}
 
 	if req.Workers < 1 {
 		return nil, exit.Usagef("--workers must be >= 1")
@@ -207,7 +227,15 @@ func Run(ctx context.Context, req RunRequest, deps Deps) (*RunResult, error) {
 		if err != nil {
 			return nil, fmt.Errorf("chunked backfill failed: %w", err)
 		}
+		var txHashIndexes []domain.TxHashIndexArtifact
+		if req.TxHashIndex {
+			txHashIndexes, err = jobs.BuildChunkedTxHashIndexes(ctx, req.OutputDir, startLedger, endLedger, uint32(req.ChunkSize), req.TxHashNetwork, req.TxHashCatalogSecret)
+			if err != nil {
+				return nil, fmt.Errorf("build transaction indexes from completed chunks: %w", err)
+			}
+		}
 		chunked := newRunResult(operation, domain.Version, started)
+		chunked.TxHashIndexes = txHashIndexes
 		chunked.Range = &RangeResult{Start: startLedger, End: endLedger, Ledgers: endLedger - startLedger + 1}
 		chunked.Chunks = &ChunksResult{
 			Total:       summary.Total,
@@ -378,21 +406,27 @@ func Run(ctx context.Context, req RunRequest, deps Deps) (*RunResult, error) {
 	// Skip extraction if only doing DuckLake push on existing output
 	if extractRequested {
 		config := domain.OrchestratorConfig{
-			StatusEmitter:     deps.Status,
-			Log:               log,
-			StartLedger:       startLedger,
-			EndLedger:         endLedger,
-			NumWorkers:        req.Workers,
-			OutputDir:         req.OutputDir,
-			BatchSize:         req.BatchSize,
-			NetworkPassphrase: req.NetworkPassphrase,
-			StorageType:       req.StorageType,
-			Bucket:            req.Bucket,
-			LedgersPerFile:    uint32(req.LedgersPerFile),
-			FilesPerPartition: uint32(req.FilesPerPartition),
-			EraID:             req.EraID,
-			OnlyTables:        extractOnlySet,
-			PrefetchBuffer:    req.PrefetchBuffer,
+			StatusEmitter:       deps.Status,
+			Log:                 log,
+			StartLedger:         startLedger,
+			EndLedger:           endLedger,
+			NumWorkers:          req.Workers,
+			OutputDir:           req.OutputDir,
+			BatchSize:           req.BatchSize,
+			NetworkPassphrase:   req.NetworkPassphrase,
+			StorageType:         req.StorageType,
+			Bucket:              req.Bucket,
+			LedgersPerFile:      uint32(req.LedgersPerFile),
+			FilesPerPartition:   uint32(req.FilesPerPartition),
+			EraID:               req.EraID,
+			OnlyTables:          extractOnlySet,
+			PrefetchBuffer:      req.PrefetchBuffer,
+			TxHashIndexEnabled:  req.TxHashIndex,
+			TxHashNetwork:       req.TxHashNetwork,
+			TxHashCatalogSecret: req.TxHashCatalogSecret,
+			TxHashWindowLedgers: req.TxHashWindowLedgers,
+			TxHashRunSize:       req.TxHashRunSize,
+			TxHashDeferFinal:    os.Getenv("STELLAR_INGEST_DEFER_TXHASH_INDEX") == "1",
 		}
 
 		orchestrator := jobs.NewOrchestrator(config)
