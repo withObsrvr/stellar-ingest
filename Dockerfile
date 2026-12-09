@@ -1,4 +1,4 @@
-FROM golang:1.26-bookworm AS builder
+FROM golang:1.26.11-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52 AS builder
 
 # Install build dependencies (CGO required for DuckDB)
 RUN apt-get update && apt-get install -y --no-install-recommends \

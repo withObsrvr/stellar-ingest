@@ -416,7 +416,7 @@ release: docker-build docker-push
 # but "no such file or directory". Static linking would fix that in principle;
 # with cgo and a bundled DuckDB it is not a flag change. Nix stays the
 # reproducibility story; the container is the distribution story.
-DIST_BUILD_IMAGE ?= docker.io/library/golang:1.26-bookworm@sha256:bcef992b77b1e2031aaaa51da75cebc32da8e9c182e12e633ea79023c79d9eff
+DIST_BUILD_IMAGE ?= docker.io/library/golang:1.26.11-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
 
 # Runs the ordinary dist target inside that image. Git metadata is passed in
 # rather than read inside the container, where the mounted tree is owned by

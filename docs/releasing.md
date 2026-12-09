@@ -126,7 +126,7 @@ newer glibc" — it fails with *no such file or directory*, because the loader
 named in the ELF header is not there. Static linking would fix it in
 principle; with cgo and a bundled DuckDB it is not a flag change.
 
-So the release binary is built inside `golang:1.26-bookworm`, pinned by
+So the release binary is built inside `golang:1.26.11-bookworm`, pinned by
 digest, which puts the glibc floor at **2.34**. Built on the runner instead,
 as v0.1.1 was, the floor is whatever `ubuntu-latest` happens to be — 2.38 at
 the time, which Debian 12 and Ubuntu 22.04 cannot run.
