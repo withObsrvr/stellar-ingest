@@ -4,6 +4,31 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 Versioning: [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html). The tool is
 pre-1.0, so a minor bump may break (VER-2).
 
+## [0.3.0] - 2026-12-15
+
+### Changed
+
+- Bronze extraction emits DuckLake-ready Parquet with catalog physical types,
+  plain UTC timestamps, and Hive `ledger_range=<value>` partition directories.
+  Extraction starts a fresh attempt when a checkpoint predates the new format.
+  SQL inserts remain the supported DuckLake publication path.
+  See [ADR 0005](docs/adr/0005-write-ducklake-ready-parquet.md).
+- Upgrade the embedded engine to DuckDB 2.0.1.
+
+### Added
+
+- Preserve Protocol 30 millisecond close times and muxed transfer destinations
+  in Bronze. See [ADR 0004](docs/adr/0004-preserve-protocol-30-close-times-and-muxed-destinations.md).
+
+### Fixed
+
+- Emit deletion rows for signers removed from surviving accounts through
+  `stellar-extract` v0.3.7.
+
+### Security
+
+- Build with Go 1.26.12 and `golang.org/x/net` v0.64.0.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
@@ -315,7 +340,8 @@ rather than whatever `main` happened to be.
   ([ADR 0002](docs/adr/0002-exception-credential-flags.md)); they are
   removed in the first release after that date.
 
-[unreleased]: https://github.com/withObsrvr/stellar-ingest/compare/v0.2.0...HEAD
+[unreleased]: https://github.com/withObsrvr/stellar-ingest/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/withObsrvr/stellar-ingest/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/withObsrvr/stellar-ingest/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/withObsrvr/stellar-ingest/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/withObsrvr/stellar-ingest/compare/v0.1.0...v0.1.1
