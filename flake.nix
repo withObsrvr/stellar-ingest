@@ -22,7 +22,7 @@
           (builtins.readFile ./internal/domain/version.go));
         revision = self.shortRev or self.dirtyShortRev or "dev";
 
-        stellar-ingest = pkgs.buildGoModule {
+        stellar-ingest = pkgs.buildGo126Module {
           pname = "stellar-ingest";
           inherit version;
 
@@ -34,7 +34,7 @@
           # notice, because it never runs nix.
           #
           # Regenerate with `make nix-vendor-hash`.
-          vendorHash = "sha256-2oE89wDY+c5T6I88uPWj70FiE+SWPJKK/PIOZSOzadQ=";
+          vendorHash = "sha256-fUXJYJ7ljQynIVddPpcvhonNuwkCFPayTNXPth75P+w=";
 
           # duckdb-go/v2 is cgo and bundles its own DuckDB, so unlike the other
           # Obsrvr services this cannot be built with CGO_ENABLED=0.
@@ -131,7 +131,7 @@
 
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
-            go
+            go_1_26
             gopls
             gotools
             delve
