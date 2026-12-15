@@ -444,12 +444,17 @@ func (p *DuckLakePusher) Push(ctx context.Context, outputDir string) (*DuckLakeP
 			}
 			parquetSourceSQL = parquetFileListSQL(files)
 		}
+		parquetReader := fmt.Sprintf("read_parquet(%s)", parquetSourceSQL)
+		if duckTableName == "ledgers_row_v2" || duckTableName == "token_transfers_stream_v1" {
+			// Older files may share a range with files that have Protocol 30 columns.
+			parquetReader = fmt.Sprintf("read_parquet(%s, union_by_name = true)", parquetSourceSQL)
+		}
 		// Get Parquet columns. A failed DESCRIBE here previously fell through to a
 		// positional INSERT ... SELECT *, which can silently write misaligned or
 		// partial columns into Bronze while still reporting success. Treat any
 		// column-discovery failure as fatal so a backfill never reports success on
 		// a wrong-shaped insert.
-		parquetColSQL := fmt.Sprintf("SELECT column_name FROM (DESCRIBE SELECT * FROM read_parquet(%s))", parquetSourceSQL)
+		parquetColSQL := fmt.Sprintf("SELECT column_name FROM (DESCRIBE SELECT * FROM %s)", parquetReader)
 		parquetCols, err := describeColumns(ctx, p.db, parquetColSQL)
 		if err != nil {
 			return nil, fmt.Errorf("describe parquet columns for %s: %w", duckTableName, err)
@@ -487,7 +492,7 @@ func (p *DuckLakePusher) Push(ctx context.Context, outputDir string) (*DuckLakeP
 			quoted[i] = fmt.Sprintf(`"%s"`, c)
 		}
 		colList := strings.Join(quoted, ", ")
-		insertSQL := fmt.Sprintf("INSERT INTO %s (%s) SELECT %s FROM read_parquet(%s)", fullTableName, colList, colList, parquetSourceSQL)
+		insertSQL := fmt.Sprintf("INSERT INTO %s (%s) SELECT %s FROM %s", fullTableName, colList, colList, parquetReader)
 
 		rows, err := p.pushTableWithRetry(ctx, duckTableName, fullTableName, insertSQL, parquetSourceSQL)
 		if err != nil {
@@ -749,6 +754,16 @@ func (p *DuckLakePusher) createTables(ctx context.Context) error {
 	for _, stmt := range splitSQLStatements(schemaSQL) {
 		if _, err := p.db.ExecContext(ctx, stmt+";"); err != nil {
 			log.Printf("[DuckLake] Schema warning: %v", err)
+		}
+	}
+	// CREATE TABLE IF NOT EXISTS leaves columns on existing catalogs alone.
+	// Apply the same additions before the presentation views are recreated.
+	for _, migration := range []string{
+		"ALTER TABLE bronze_store.ledgers_row_v2 ADD COLUMN IF NOT EXISTS closed_at_ms TIMESTAMP",
+		"ALTER TABLE bronze_store.token_transfers_stream_v1 ADD COLUMN IF NOT EXISTS to_muxed TEXT",
+	} {
+		if _, err := p.db.ExecContext(ctx, p.qualifySchemaSQL(migration)); err != nil {
+			return fmt.Errorf("add Protocol 30 Bronze column: %w", err)
 		}
 	}
 	return nil

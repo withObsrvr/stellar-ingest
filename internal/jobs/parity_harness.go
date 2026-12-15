@@ -242,8 +242,8 @@ func RenderParityMarkdown(c parity.FixtureComparison) string {
 	if c.FormMismatch != "" {
 		p("> **Not comparable:** %s. Every digest below is meaningless until both sides are rebuilt against the same canonical form.\n\n", c.FormMismatch)
 	}
-	p("Historical pins: `%s`  \n", renderPins(c.HistoricalPins))
-	p("Live pins: `%s`  \n", renderPins(c.LivePins))
+	p("Historical pins: `%s`\n\n", renderPins(c.HistoricalPins))
+	p("Live pins: `%s`\n\n", renderPins(c.LivePins))
 	p("Columns excluded as run-dependent: `%v`\n\n", c.ExcludedColumns)
 
 	p("| Table | Verdict | Hist rows | Live rows | Hist-only columns | Live-only columns | Differing shared columns | Skipped (non-deterministic) |\n")

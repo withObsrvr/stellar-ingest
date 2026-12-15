@@ -20,15 +20,18 @@ Two verdicts are easy to misread:
 
 ### pubnet-auto-restore-p25
 
-Historical pins: `repo=stellar-ingest revision=4379dfcc60eda87c2d794aeceb6bc2713b9bd37b-dirty stellar-extract=v0.3.6`  
-Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`  
+Historical pins: `repo=stellar-ingest revision=5da538928b1901e08bb8fb1f0409ca3604c2838b-dirty stellar-extract=v0.3.7`
+
+Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`
+
 Columns excluded as run-dependent: `[EraID VersionLabel]`
 
 | Table | Verdict | Hist rows | Live rows | Hist-only columns | Live-only columns | Differing shared columns | Skipped (non-deterministic) |
 |---|---|---:|---:|---|---|---|---|
 | `transactions` | values-differ | 527 | 527 | `ExtraSigners`, `FeeAccountMuxed`, `FeeBumpFee`, `InnerSourceAccount`, `InnerTransactionHash`, `LedgerboundsMax`, `LedgerboundsMin`, `MinSequenceAge`, `MinSequenceNumber`, `SorobanContractEventsCount`, `SorobanContractID`, `SorobanDataResources`, `SorobanDataSizeBytes`, `SorobanHostFunctionType`, `SourceAccountMuxed`, `TimeboundsMaxTime`, `TimeboundsMinTime` | — | `EnvelopeSizeBytes` | — |
 | `contract_events` | equal-on-shared-columns | 4260 | 4260 | `TransactionID` | — | — | `CreatedAt` |
-| `ledgers` | equal-on-shared-columns | 1 | 1 | `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `ledgers` | equal-on-shared-columns | 1 | 1 | `ClosedAtMs`, `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `token_transfers` | equal-on-shared-columns | 1116 | 1116 | `ToMuxed` | — | — | `CreatedAt` |
 | `account_signers` | equal | 18 | 18 | — | — | — | `CreatedAt` |
 | `accounts` | equal | 581 | 581 | — | — | — | `CreatedAt`, `UpdatedAt` |
 | `claimable_balances` | both-empty | 0 | 0 | — | — | — | — |
@@ -43,23 +46,25 @@ Columns excluded as run-dependent: `[EraID VersionLabel]`
 | `offers` | equal | 206 | 206 | — | — | — | `CreatedAt` |
 | `operations` | equal | 967 | 967 | — | — | — | — |
 | `restored_keys` | equal | 22 | 22 | — | — | — | `CreatedAt` |
-| `token_transfers` | equal | 1116 | 1116 | — | — | — | `CreatedAt` |
 | `trades` | equal | 95 | 95 | — | — | — | — |
 | `trustlines` | equal | 477 | 477 | — | — | — | `CreatedAt` |
 | `ttl` | equal | 27 | 27 | — | — | — | `CreatedAt` |
 
 ### pubnet-classic-p19
 
-Historical pins: `repo=stellar-ingest revision=4379dfcc60eda87c2d794aeceb6bc2713b9bd37b-dirty stellar-extract=v0.3.6`  
-Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`  
+Historical pins: `repo=stellar-ingest revision=5da538928b1901e08bb8fb1f0409ca3604c2838b-dirty stellar-extract=v0.3.7`
+
+Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`
+
 Columns excluded as run-dependent: `[EraID VersionLabel]`
 
 | Table | Verdict | Hist rows | Live rows | Hist-only columns | Live-only columns | Differing shared columns | Skipped (non-deterministic) |
 |---|---|---:|---:|---|---|---|---|
+| `account_signers` | values-differ | 89 | 89 | — | — | `Deleted`, `Weight` | `CreatedAt` |
 | `transactions` | values-differ | 3820 | 3820 | `ExtraSigners`, `FeeAccountMuxed`, `FeeBumpFee`, `InnerSourceAccount`, `InnerTransactionHash`, `LedgerboundsMax`, `LedgerboundsMin`, `MinSequenceAge`, `MinSequenceNumber`, `SorobanContractEventsCount`, `SorobanContractID`, `SorobanDataResources`, `SorobanDataSizeBytes`, `SorobanHostFunctionType`, `SourceAccountMuxed`, `TimeboundsMaxTime`, `TimeboundsMinTime` | — | `EnvelopeSizeBytes` | — |
 | `contract_events` | equal-on-shared-columns | 7850 | 7850 | `TransactionID` | — | — | `CreatedAt` |
-| `ledgers` | equal-on-shared-columns | 10 | 10 | `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
-| `account_signers` | equal | 89 | 89 | — | — | — | `CreatedAt` |
+| `ledgers` | equal-on-shared-columns | 10 | 10 | `ClosedAtMs`, `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `token_transfers` | equal-on-shared-columns | 7822 | 7822 | `ToMuxed` | — | — | `CreatedAt` |
 | `accounts` | equal | 4221 | 4221 | — | — | — | `CreatedAt`, `UpdatedAt` |
 | `claimable_balances` | both-empty | 0 | 0 | — | — | — | — |
 | `config_settings` | both-empty | 0 | 0 | — | — | — | — |
@@ -73,22 +78,24 @@ Columns excluded as run-dependent: `[EraID VersionLabel]`
 | `offers` | equal | 2413 | 2413 | — | — | — | `CreatedAt` |
 | `operations` | equal | 7720 | 7720 | — | — | — | — |
 | `restored_keys` | both-empty | 0 | 0 | — | — | — | — |
-| `token_transfers` | equal | 7822 | 7822 | — | — | — | `CreatedAt` |
 | `trades` | equal | 985 | 985 | — | — | — | — |
 | `trustlines` | equal | 4617 | 4617 | — | — | — | `CreatedAt` |
 | `ttl` | both-empty | 0 | 0 | — | — | — | — |
 
 ### pubnet-contract-creation
 
-Historical pins: `repo=stellar-ingest revision=4379dfcc60eda87c2d794aeceb6bc2713b9bd37b-dirty stellar-extract=v0.3.6`  
-Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`  
+Historical pins: `repo=stellar-ingest revision=5da538928b1901e08bb8fb1f0409ca3604c2838b-dirty stellar-extract=v0.3.7`
+
+Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`
+
 Columns excluded as run-dependent: `[EraID VersionLabel]`
 
 | Table | Verdict | Hist rows | Live rows | Hist-only columns | Live-only columns | Differing shared columns | Skipped (non-deterministic) |
 |---|---|---:|---:|---|---|---|---|
 | `transactions` | values-differ | 1106 | 1106 | `ExtraSigners`, `FeeAccountMuxed`, `FeeBumpFee`, `InnerSourceAccount`, `InnerTransactionHash`, `LedgerboundsMax`, `LedgerboundsMin`, `MinSequenceAge`, `MinSequenceNumber`, `SorobanContractEventsCount`, `SorobanContractID`, `SorobanDataResources`, `SorobanDataSizeBytes`, `SorobanHostFunctionType`, `SourceAccountMuxed`, `TimeboundsMaxTime`, `TimeboundsMinTime` | — | `EnvelopeSizeBytes` | — |
 | `contract_events` | equal-on-shared-columns | 7847 | 7847 | `TransactionID` | — | — | `CreatedAt` |
-| `ledgers` | equal-on-shared-columns | 5 | 5 | `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `ledgers` | equal-on-shared-columns | 5 | 5 | `ClosedAtMs`, `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `token_transfers` | equal-on-shared-columns | 2823 | 2823 | `ToMuxed` | — | — | `CreatedAt` |
 | `account_signers` | equal | 182 | 182 | — | — | — | `CreatedAt` |
 | `accounts` | equal | 1247 | 1247 | — | — | — | `CreatedAt`, `UpdatedAt` |
 | `claimable_balances` | equal | 2 | 2 | — | — | — | `CreatedAt` |
@@ -103,20 +110,21 @@ Columns excluded as run-dependent: `[EraID VersionLabel]`
 | `offers` | equal | 781 | 781 | — | — | — | `CreatedAt` |
 | `operations` | equal | 2913 | 2913 | — | — | — | — |
 | `restored_keys` | both-empty | 0 | 0 | — | — | — | — |
-| `token_transfers` | equal | 2823 | 2823 | — | — | — | `CreatedAt` |
 | `trades` | equal | 382 | 382 | — | — | — | — |
 | `trustlines` | equal | 1189 | 1189 | — | — | — | `CreatedAt` |
 | `ttl` | equal | 52 | 52 | — | — | — | `CreatedAt` |
 
 ### pubnet-genesis-p1
 
-Historical pins: `repo=stellar-ingest revision=4379dfcc60eda87c2d794aeceb6bc2713b9bd37b-dirty stellar-extract=v0.3.6`  
-Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`  
+Historical pins: `repo=stellar-ingest revision=5da538928b1901e08bb8fb1f0409ca3604c2838b-dirty stellar-extract=v0.3.7`
+
+Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`
+
 Columns excluded as run-dependent: `[EraID VersionLabel]`
 
 | Table | Verdict | Hist rows | Live rows | Hist-only columns | Live-only columns | Differing shared columns | Skipped (non-deterministic) |
 |---|---|---:|---:|---|---|---|---|
-| `ledgers` | equal-on-shared-columns | 5 | 5 | `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `ledgers` | equal-on-shared-columns | 5 | 5 | `ClosedAtMs`, `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
 | `account_signers` | both-empty | 0 | 0 | — | — | — | — |
 | `accounts` | both-empty | 0 | 0 | — | — | — | — |
 | `claimable_balances` | both-empty | 0 | 0 | — | — | — | — |
@@ -140,16 +148,19 @@ Columns excluded as run-dependent: `[EraID VersionLabel]`
 
 ### pubnet-protocol-boundary
 
-Historical pins: `repo=stellar-ingest revision=4379dfcc60eda87c2d794aeceb6bc2713b9bd37b-dirty stellar-extract=v0.3.6`  
-Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`  
+Historical pins: `repo=stellar-ingest revision=5da538928b1901e08bb8fb1f0409ca3604c2838b-dirty stellar-extract=v0.3.7`
+
+Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`
+
 Columns excluded as run-dependent: `[EraID VersionLabel]`
 
 | Table | Verdict | Hist rows | Live rows | Hist-only columns | Live-only columns | Differing shared columns | Skipped (non-deterministic) |
 |---|---|---:|---:|---|---|---|---|
+| `account_signers` | values-differ | 293 | 293 | — | — | `Deleted`, `Weight` | `CreatedAt` |
 | `transactions` | values-differ | 4339 | 4339 | `ExtraSigners`, `FeeAccountMuxed`, `FeeBumpFee`, `InnerSourceAccount`, `InnerTransactionHash`, `LedgerboundsMax`, `LedgerboundsMin`, `MinSequenceAge`, `MinSequenceNumber`, `SorobanContractEventsCount`, `SorobanContractID`, `SorobanDataResources`, `SorobanDataSizeBytes`, `SorobanHostFunctionType`, `SourceAccountMuxed`, `TimeboundsMaxTime`, `TimeboundsMinTime` | — | `EnvelopeSizeBytes` | — |
 | `contract_events` | equal-on-shared-columns | 10905 | 10905 | `TransactionID` | — | — | `CreatedAt` |
-| `ledgers` | equal-on-shared-columns | 10 | 10 | `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
-| `account_signers` | equal | 293 | 293 | — | — | — | `CreatedAt` |
+| `ledgers` | equal-on-shared-columns | 10 | 10 | `ClosedAtMs`, `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `token_transfers` | equal-on-shared-columns | 10862 | 10862 | `ToMuxed` | — | — | `CreatedAt` |
 | `accounts` | equal | 4934 | 4934 | — | — | — | `CreatedAt`, `UpdatedAt` |
 | `claimable_balances` | equal | 601 | 601 | — | — | — | `CreatedAt` |
 | `config_settings` | equal | 14 | 14 | — | — | — | `CreatedAt` |
@@ -163,22 +174,24 @@ Columns excluded as run-dependent: `[EraID VersionLabel]`
 | `offers` | equal | 2803 | 2803 | — | — | — | `CreatedAt` |
 | `operations` | equal | 8751 | 8751 | — | — | — | — |
 | `restored_keys` | both-empty | 0 | 0 | — | — | — | — |
-| `token_transfers` | equal | 10862 | 10862 | — | — | — | `CreatedAt` |
 | `trades` | equal | 2097 | 2097 | — | — | — | — |
 | `trustlines` | equal | 5313 | 5313 | — | — | — | `CreatedAt` |
 | `ttl` | equal | 1 | 1 | — | — | — | `CreatedAt` |
 
 ### pubnet-soroban-p29
 
-Historical pins: `repo=stellar-ingest revision=4379dfcc60eda87c2d794aeceb6bc2713b9bd37b-dirty stellar-extract=v0.3.6`  
-Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`  
+Historical pins: `repo=stellar-ingest revision=5da538928b1901e08bb8fb1f0409ca3604c2838b-dirty stellar-extract=v0.3.7`
+
+Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`
+
 Columns excluded as run-dependent: `[EraID VersionLabel]`
 
 | Table | Verdict | Hist rows | Live rows | Hist-only columns | Live-only columns | Differing shared columns | Skipped (non-deterministic) |
 |---|---|---:|---:|---|---|---|---|
 | `transactions` | values-differ | 4181 | 4181 | `ExtraSigners`, `FeeAccountMuxed`, `FeeBumpFee`, `InnerSourceAccount`, `InnerTransactionHash`, `LedgerboundsMax`, `LedgerboundsMin`, `MinSequenceAge`, `MinSequenceNumber`, `SorobanContractEventsCount`, `SorobanContractID`, `SorobanDataResources`, `SorobanDataSizeBytes`, `SorobanHostFunctionType`, `SourceAccountMuxed`, `TimeboundsMaxTime`, `TimeboundsMinTime` | — | `EnvelopeSizeBytes` | — |
 | `contract_events` | equal-on-shared-columns | 49719 | 49719 | `TransactionID` | — | — | `CreatedAt` |
-| `ledgers` | equal-on-shared-columns | 10 | 10 | `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `ledgers` | equal-on-shared-columns | 10 | 10 | `ClosedAtMs`, `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `token_transfers` | equal-on-shared-columns | 11736 | 11736 | `ToMuxed` | — | — | `CreatedAt` |
 | `account_signers` | equal | 826 | 826 | — | — | — | `CreatedAt` |
 | `accounts` | equal | 4426 | 4426 | — | — | — | `CreatedAt`, `UpdatedAt` |
 | `claimable_balances` | equal | 2 | 2 | — | — | — | `CreatedAt` |
@@ -193,23 +206,25 @@ Columns excluded as run-dependent: `[EraID VersionLabel]`
 | `offers` | equal | 1067 | 1067 | — | — | — | `CreatedAt` |
 | `operations` | equal | 7027 | 7027 | — | — | — | — |
 | `restored_keys` | equal | 2 | 2 | — | — | — | `CreatedAt` |
-| `token_transfers` | equal | 11736 | 11736 | — | — | — | `CreatedAt` |
 | `trades` | equal | 1330 | 1330 | — | — | — | — |
 | `trustlines` | equal | 3272 | 3272 | — | — | — | `CreatedAt` |
 | `ttl` | equal | 4262 | 4262 | — | — | — | `CreatedAt` |
 
 ### pubnet-state-eviction-p23
 
-Historical pins: `repo=stellar-ingest revision=4379dfcc60eda87c2d794aeceb6bc2713b9bd37b-dirty stellar-extract=v0.3.6`  
-Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`  
+Historical pins: `repo=stellar-ingest revision=5da538928b1901e08bb8fb1f0409ca3604c2838b-dirty stellar-extract=v0.3.7`
+
+Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`
+
 Columns excluded as run-dependent: `[EraID VersionLabel]`
 
 | Table | Verdict | Hist rows | Live rows | Hist-only columns | Live-only columns | Differing shared columns | Skipped (non-deterministic) |
 |---|---|---:|---:|---|---|---|---|
+| `account_signers` | values-differ | 88 | 88 | — | — | `Deleted`, `Weight` | `CreatedAt` |
 | `transactions` | values-differ | 1376 | 1376 | `ExtraSigners`, `FeeAccountMuxed`, `FeeBumpFee`, `InnerSourceAccount`, `InnerTransactionHash`, `LedgerboundsMax`, `LedgerboundsMin`, `MinSequenceAge`, `MinSequenceNumber`, `SorobanContractEventsCount`, `SorobanContractID`, `SorobanDataResources`, `SorobanDataSizeBytes`, `SorobanHostFunctionType`, `SourceAccountMuxed`, `TimeboundsMaxTime`, `TimeboundsMinTime` | — | `EnvelopeSizeBytes` | — |
 | `contract_events` | equal-on-shared-columns | 9634 | 9634 | `TransactionID` | — | — | `CreatedAt` |
-| `ledgers` | equal-on-shared-columns | 5 | 5 | `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
-| `account_signers` | equal | 88 | 88 | — | — | — | `CreatedAt` |
+| `ledgers` | equal-on-shared-columns | 5 | 5 | `ClosedAtMs`, `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `token_transfers` | equal-on-shared-columns | 3209 | 3209 | `ToMuxed` | — | — | `CreatedAt` |
 | `accounts` | equal | 1536 | 1536 | — | — | — | `CreatedAt`, `UpdatedAt` |
 | `claimable_balances` | both-empty | 0 | 0 | — | — | — | — |
 | `config_settings` | both-empty | 0 | 0 | — | — | — | — |
@@ -223,22 +238,24 @@ Columns excluded as run-dependent: `[EraID VersionLabel]`
 | `offers` | equal | 852 | 852 | — | — | — | `CreatedAt` |
 | `operations` | equal | 2895 | 2895 | — | — | — | — |
 | `restored_keys` | both-empty | 0 | 0 | — | — | — | — |
-| `token_transfers` | equal | 3209 | 3209 | — | — | — | `CreatedAt` |
 | `trades` | equal | 344 | 344 | — | — | — | — |
 | `trustlines` | equal | 1686 | 1686 | — | — | — | `CreatedAt` |
 | `ttl` | equal | 125 | 125 | — | — | — | `CreatedAt` |
 
 ### pubnet-tiny-dump
 
-Historical pins: `repo=stellar-ingest revision=4379dfcc60eda87c2d794aeceb6bc2713b9bd37b-dirty stellar-extract=v0.3.6`  
-Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`  
+Historical pins: `repo=stellar-ingest revision=5da538928b1901e08bb8fb1f0409ca3604c2838b-dirty stellar-extract=v0.3.7`
+
+Live pins: `repo=ttp-processor-demo/obsrvr-lake/stellar-postgres-ingester revision=6af52e6c22a18df37dd4738bb4e5fe0b72541422-dirty stellar-extract=v0.2.1`
+
 Columns excluded as run-dependent: `[EraID VersionLabel]`
 
 | Table | Verdict | Hist rows | Live rows | Hist-only columns | Live-only columns | Differing shared columns | Skipped (non-deterministic) |
 |---|---|---:|---:|---|---|---|---|
 | `transactions` | values-differ | 874 | 874 | `ExtraSigners`, `FeeAccountMuxed`, `FeeBumpFee`, `InnerSourceAccount`, `InnerTransactionHash`, `LedgerboundsMax`, `LedgerboundsMin`, `MinSequenceAge`, `MinSequenceNumber`, `SorobanContractEventsCount`, `SorobanContractID`, `SorobanDataResources`, `SorobanDataSizeBytes`, `SorobanHostFunctionType`, `SourceAccountMuxed`, `TimeboundsMaxTime`, `TimeboundsMinTime` | — | `EnvelopeSizeBytes` | — |
 | `contract_events` | equal-on-shared-columns | 14515 | 14515 | `TransactionID` | — | — | `CreatedAt` |
-| `ledgers` | equal-on-shared-columns | 3 | 3 | `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `ledgers` | equal-on-shared-columns | 3 | 3 | `ClosedAtMs`, `PipelineVersion`, `SorobanFeeWrite1kb` | `EntryChangesByType`, `EntryChangesCreated`, `EntryChangesDeleted`, `EntryChangesRestored`, `EntryChangesTotal`, `EntryChangesUpdated`, `EvictedKeysByType`, `SorobanFeeWrite1KB` | — | `IngestionTimestamp` |
+| `token_transfers` | equal-on-shared-columns | 3038 | 3038 | `ToMuxed` | — | — | `CreatedAt` |
 | `account_signers` | equal | 60 | 60 | — | — | — | `CreatedAt` |
 | `accounts` | equal | 1011 | 1011 | — | — | — | `CreatedAt`, `UpdatedAt` |
 | `claimable_balances` | both-empty | 0 | 0 | — | — | — | — |
@@ -253,7 +270,6 @@ Columns excluded as run-dependent: `[EraID VersionLabel]`
 | `offers` | equal | 540 | 540 | — | — | — | `CreatedAt` |
 | `operations` | equal | 2023 | 2023 | — | — | — | — |
 | `restored_keys` | both-empty | 0 | 0 | — | — | — | — |
-| `token_transfers` | equal | 3038 | 3038 | — | — | — | `CreatedAt` |
 | `trades` | equal | 354 | 354 | — | — | — | — |
 | `trustlines` | equal | 1270 | 1270 | — | — | — | `CreatedAt` |
 | `ttl` | equal | 1514 | 1514 | — | — | — | `CreatedAt` |

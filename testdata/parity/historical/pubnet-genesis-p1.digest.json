@@ -4,8 +4,8 @@
   "fixture": "pubnet-genesis-p1",
   "pins": {
     "repo": "stellar-ingest",
-    "revision": "4379dfcc60eda87c2d794aeceb6bc2713b9bd37b-dirty",
-    "stellar-extract": "v0.3.6"
+    "revision": "5da538928b1901e08bb8fb1f0409ca3604c2838b-dirty",
+    "stellar-extract": "v0.3.7"
   },
   "excluded_columns": [
     "EraID",
@@ -80,6 +80,7 @@
         "BaseReserve",
         "BucketListSize",
         "ClosedAt",
+        "ClosedAtMs",
         "ContractEventsCount",
         "EraID",
         "EvictedKeysCount",
@@ -111,11 +112,12 @@
         "BaseReserve": "d792b97dc30e89ac2b6c50b958f6896f0196037d171e9e8c43be3534343a44db",
         "BucketListSize": "a7cbe3b9941dec282104499f9dc1808e6329fab9be6630d3cc2a47e03c8c5847",
         "ClosedAt": "cd5296f27304bfbd41ba77e13c44a009453e34b97a12191af64afe0085f94908",
+        "ClosedAtMs": "cd5296f27304bfbd41ba77e13c44a009453e34b97a12191af64afe0085f94908",
         "ContractEventsCount": "97360d6e32ca4f7ef8f4ceecff533a1d5b88d934e334548e7212e8d54c708674",
         "EvictedKeysCount": "a7cbe3b9941dec282104499f9dc1808e6329fab9be6630d3cc2a47e03c8c5847",
         "FailedTxCount": "97360d6e32ca4f7ef8f4ceecff533a1d5b88d934e334548e7212e8d54c708674",
         "FeePool": "58878e1f411805f31ecadfdbc395e55033216e30a303f497722f9fe001066ab5",
-        "IngestionTimestamp": "cfbd7a23a77123174d7ac59833a257e03589ccc1748d9a041676a7ee4cb63039",
+        "IngestionTimestamp": "7c13252cc990fd73054eafba7700e57a344420d38a469c2d0dde477b6deac396",
         "LedgerHash": "bdbfaf4b47513f59a00ed9f0a17173c90494b5c398ee7c60e8a2c115d7b5b61f",
         "LedgerHeader": "045b724aef19c006c9432a9a6a9dd4e62ee5ac709c951824ec44cec118be8149",
         "LedgerRange": "76e66392397f33d067585d1144c8c6e959b65bc70c53e73ac5b53ed13b470d59",
@@ -139,7 +141,7 @@
       "non_deterministic_columns": [
         "IngestionTimestamp"
       ],
-      "table_digest": "f41f4493cfe40bbb15288ccbf979d8eac6988c340eeffe71137ce30e49536db3"
+      "table_digest": "5546b7b8b23804244ceaf7119bc6d7949ae478e433a9322428945ed1cc8ba11b"
     },
     "liquidity_pools": {
       "emitted": true,
