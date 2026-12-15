@@ -251,12 +251,13 @@
     },
     "ledgers": {
       "row_count": 1,
-      "content_hash": "588add3a448cfd71f7ab4922f854ae1a",
+      "content_hash": "7bb07d9013f1c1190e0e19b8d7265d91",
       "columns": [
         "sequence",
         "ledger_hash",
         "previous_ledger_hash",
         "closed_at",
+        "closed_at_ms",
         "protocol_version",
         "total_coins",
         "fee_pool",
@@ -284,7 +285,8 @@
         "base_fee": "70fa10d31e2837e22261426d37d924e7",
         "base_reserve": "eb01aa83073b1ae1a47029a0ba89eadf",
         "bucket_list_size": "71808b9bf86f56aef68b1502953ba6a7",
-        "closed_at": "77b741768d53efde4ccac4e092c7e8d5",
+        "closed_at": "24da156869258954c2ff334ae254e11a",
+        "closed_at_ms": "24da156869258954c2ff334ae254e11a",
         "contract_events_count": "0948a95238c60a67711954d57042962f",
         "evicted_keys_count": "0c23cf0dc0c41f31ed4a84bb2cf8fe43",
         "failed_tx_count": "014dcdfa71a85e78318620ba9cc01fd8",
@@ -569,7 +571,7 @@
     },
     "token_transfers": {
       "row_count": 1116,
-      "content_hash": "c9edb3a1298488ce23fde5f005158982",
+      "content_hash": "4585944a88509be43dcb56416c751929",
       "columns": [
         "ledger_sequence",
         "transaction_id",
@@ -579,6 +581,7 @@
         "event_type",
         "from",
         "to",
+        "to_muxed",
         "asset",
         "asset_type",
         "asset_code",
@@ -596,7 +599,7 @@
         "asset_code": "1c27ed8f35853640ce7c149893c3e0eb",
         "asset_issuer": "cca3ce710d91fa5f1bd9b21e15f2bd6b",
         "asset_type": "f64342abbefaa9fc9dcb30e993f7140c",
-        "closed_at": "9d27750ef3c7abb544e02cdf6de5b9af",
+        "closed_at": "f00769782b0ff855bbbb77e0012c3add",
         "contract_id": "10b550e8c1edb62d3a69ce0882dba19d",
         "event_index": "f173b910e15f020a7814782e3913796f",
         "event_type": "fb2064671dffc7a86853644b9b4fc916",
@@ -606,6 +609,7 @@
         "operation_id": "e172572486f0fa65c84f8560c3e2e83f",
         "operation_index": "0424a25e34601f1566588c3409bf8df5",
         "to": "b64fd29f91d9df9e6540d15690826fb6",
+        "to_muxed": "e079dc3d0c91cccb28ebe6779fd8224b",
         "transaction_id": "42e827e51c54efa61bc1d5fd38e34a8e"
       }
     },

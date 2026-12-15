@@ -630,6 +630,7 @@ type ParquetTokenTransfer struct {
 	EventType       string  `parquet:"event_type"`
 	From            *string `parquet:"from,optional"`
 	To              *string `parquet:"to,optional"`
+	ToMuxed         *string `parquet:"to_muxed,optional"`
 	Asset           string  `parquet:"asset"`
 	AssetType       string  `parquet:"asset_type"`
 	AssetCode       *string `parquet:"asset_code,optional"`
@@ -652,6 +653,7 @@ type ParquetLedger struct {
 	LedgerHash           string  `parquet:"ledger_hash"`
 	PreviousLedgerHash   string  `parquet:"previous_ledger_hash"`
 	ClosedAt             int64   `parquet:"closed_at,timestamp(microsecond)"`
+	ClosedAtMs           int64   `parquet:"closed_at_ms,timestamp(microsecond)"`
 	ProtocolVersion      uint32  `parquet:"protocol_version"`
 	TotalCoins           int64   `parquet:"total_coins"`
 	FeePool              int64   `parquet:"fee_pool"`
@@ -1296,6 +1298,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				Sequence:             l.Sequence,
 				LedgerHash:           l.LedgerHash,
 				PreviousLedgerHash:   l.PreviousLedgerHash,
+				ClosedAtMs:           l.ClosedAtMs.UnixMicro(),
 				ClosedAt:             l.ClosedAt.UnixMicro(),
 				ProtocolVersion:      l.ProtocolVersion,
 				TotalCoins:           l.TotalCoins,
@@ -1342,6 +1345,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				EventType:       t.EventType,
 				From:            t.From,
 				To:              t.To,
+				ToMuxed:         t.ToMuxed,
 				Asset:           t.Asset,
 				AssetType:       t.AssetType,
 				AssetCode:       t.AssetCode,

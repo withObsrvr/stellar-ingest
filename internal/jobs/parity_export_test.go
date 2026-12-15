@@ -197,7 +197,7 @@ func gitRevision(t *testing.T, dir string) string {
 
 func modulePin(t *testing.T, module string) string {
 	t.Helper()
-	raw, err := os.ReadFile("go.mod")
+	raw, err := os.ReadFile(filepath.Join("..", "..", "go.mod"))
 	if err != nil {
 		return "unknown"
 	}

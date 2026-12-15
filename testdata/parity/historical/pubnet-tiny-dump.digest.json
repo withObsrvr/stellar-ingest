@@ -4,8 +4,8 @@
   "fixture": "pubnet-tiny-dump",
   "pins": {
     "repo": "stellar-ingest",
-    "revision": "4379dfcc60eda87c2d794aeceb6bc2713b9bd37b-dirty",
-    "stellar-extract": "v0.3.6"
+    "revision": "5da538928b1901e08bb8fb1f0409ca3604c2838b-dirty",
+    "stellar-extract": "v0.3.7"
   },
   "excluded_columns": [
     "EraID",
@@ -30,7 +30,7 @@
       "column_digests": {
         "AccountID": "1ad1d6a40847530d3cf72e48ac094bca7b279b0ae620fdf53376089f7050833a",
         "ClosedAt": "2ba1c353d1c27a5b432b9ffe323a524572c54ac16adbaf793ae5c125964729cd",
-        "CreatedAt": "b8f223447aca80c38df79bc2477fce7ff10f6b11644175859588f85f615fdd31",
+        "CreatedAt": "e54a2e82136e34799d3065db72581ffa4d02565f508203280de44be47627b8e7",
         "Deleted": "586d37643da56b854574a177e41b3f8a41c27573761efd11b610c3df4ee0ae37",
         "LedgerRange": "b9bd6377cbca6d68f4ac5d97bf657a4aa80fbd095e95e22c254876e84e2a97e1",
         "LedgerSequence": "965c6b800a8ba411362439e2bfa5071d8696658ef8f9cb54de98fc7b6bdfc6ba",
@@ -82,7 +82,7 @@
         "AuthRevocable": "ee80bd39017450ce0d3af44f6748dcdee4874051c3bbf2e9cf69d7af02d71f94",
         "Balance": "c83586da534583fc053577bcf8e51bdee8eb8d4c0e1647d61645fa1204de333e",
         "ClosedAt": "a380098943d390abed429b1b7dba0a5138a43c4df09cc11300ee1c3c1253bc60",
-        "CreatedAt": "0bf8950eada10e9dede010b7a9c9213604fa6ce6c6281e151a61b7a4b3e6bdf0",
+        "CreatedAt": "3f459e4838d6428489bc0bffd5539de60a9df591563c04744ef1e504c209209b",
         "Flags": "c2c74f433863f7426f3d4536a19ca58d39009ffca49714349b4a448fef15fc26",
         "HighThreshold": "488faf8cac65c761e3cb616dad172828d25a241553dd565c328034b54490d5d3",
         "HomeDomain": "bf93b28389bf02923898860f8891441df36e948dc938ae31503f975f33b67252",
@@ -99,7 +99,7 @@
         "SequenceTime": "9540fdf54c01c35c14269d14aa48a92014a8515d00c74189eb1c39af020dc9f1",
         "Signers": "3384b17c231ead0eda52a13a738e74d69d97f36341f26d8b95d6bf199b4c6ccd",
         "SponsorAccount": "3eb93f0cf49b3a011ccdb83274d4938124ea2e9ff23986b9d50ba14c8927c449",
-        "UpdatedAt": "0bf8950eada10e9dede010b7a9c9213604fa6ce6c6281e151a61b7a4b3e6bdf0"
+        "UpdatedAt": "3f459e4838d6428489bc0bffd5539de60a9df591563c04744ef1e504c209209b"
       },
       "non_deterministic_columns": [
         "CreatedAt",
@@ -168,7 +168,7 @@
         "ContractDurability": "70a218b56d49ec64705b5b314d9a34be610011fb619438acd293c49643da6602",
         "ContractId": "4b5e22014a897e7b063007a4cfbff72d74bf91862d66d8aa6da53352f0db6cb7",
         "ContractKeyType": "cb7de959b40cf2f410f47fff198193a9740ba193b7d73234b3c2101b605ee5db",
-        "CreatedAt": "714aa558ce37d82237ab36f13399ee1311946a6cf774366a5ee9792b498dc4fe",
+        "CreatedAt": "0f3c6ad7daedf2789dce115adf7dcc4e77ac3f733325e02df0ff9adb103d09f4",
         "Deleted": "1dfd713786bf882fb071363927a4bf7306c46bbf91ef5541001fe7f8f56b364c",
         "LastModifiedLedger": "6b0865124935b0cab8485148818dea61c887f4396073490c562f7982f87b1183",
         "LedgerEntryChange": "20310c665cc31871497f04be381444b03a4b0251a631b6c36a91d820b564c957",
@@ -218,7 +218,7 @@
         "ClosedAt": "1e180aba5d0f77738c88a1a1470f947d24d3ca729a99de5278570728563c3eb6",
         "ContractEventXDR": "68333372443393d3912a5540b1cc05a864a7b00e70724b1d5b2d9f2532dfc1ea",
         "ContractID": "1067b5c8289a16da6057044130d0cadd41d7c6d7f28d440b667c9816e768575f",
-        "CreatedAt": "59faa6d89a7e5302b7b73b05a6cfc49ea25cb783c4b850a627ae0ba9d13d94ef",
+        "CreatedAt": "eb889aafa484d74a52ecd431cd2e81bf4b0d97e3f7c64623568171e823d61bc8",
         "DataDecoded": "d331032627094d8b6cceea491083182414a2d59a22ca6330d098c1fdee7aa3fa",
         "DataXDR": "0b6f8c08f690122faeb64b9e3fec94236b60e2c52785c56a8b836a856d219512",
         "EventID": "cec965a702b2f332fd3d43822f484c894803a91e19be9394b5b17928eab21610",
@@ -313,6 +313,7 @@
         "BaseReserve",
         "BucketListSize",
         "ClosedAt",
+        "ClosedAtMs",
         "ContractEventsCount",
         "EraID",
         "EvictedKeysCount",
@@ -344,11 +345,12 @@
         "BaseReserve": "10f70ce6426a5d1d4f7dd51b6599ab68a8e725e3093a73a2eeff9f263835d3fe",
         "BucketListSize": "b90aeda6ebb08ad0abdab2344f2e4a2a483c75949a33c03eb8acb3d0bae65990",
         "ClosedAt": "5d9e534e48fe765389db7fde340fe646d4d563e830062590012a6f3b72914ef8",
+        "ClosedAtMs": "5d9e534e48fe765389db7fde340fe646d4d563e830062590012a6f3b72914ef8",
         "ContractEventsCount": "8f3f38b69f75b726e010fe1c1b9424346fd22074c1612d9bb89754ca46d15f9f",
         "EvictedKeysCount": "1266ac7d59110ffa700a9a2af66b5c616d654d13875ad72c860c7ac5da9c6808",
         "FailedTxCount": "adf9ea814363b4ba923c133f1ca4bc54fd7b6bb761e11ef29b18028e070548fa",
         "FeePool": "0fc784ce148d3143fe7dcdcda9db15ebf6fcd7aee6a7dfe91b43c83cb9be8eee",
-        "IngestionTimestamp": "002dce9027b9c8ac68523baf1f7be54c70852a17e2583adff8673f2f090a670e",
+        "IngestionTimestamp": "a91ab075b69f9623716cd2d3b81669a9f2916f40671e589eb7b6bcc056d41765",
         "LedgerHash": "9d43188b68542536bf08e1fd00c6a67d9d8e4066d86ab21c7c19e87c24bd16af",
         "LedgerHeader": "dc788f42e9f96490f1cbd52fff064ba30c9e6ec07c8aace87986e5ceed652f17",
         "LedgerRange": "7389803a5074053c4b07cf30670dda7c08d52380937fff20f997a1a1561ff5e6",
@@ -372,7 +374,7 @@
       "non_deterministic_columns": [
         "IngestionTimestamp"
       ],
-      "table_digest": "93eed9db51b968420e4d0d3b2cdb67af7bb9545c7ce7f268f86dd1352478d85b"
+      "table_digest": "56894fafd55f1e263ae6c61fbcea7485c4d3292f93c2ba254b84d33b520069e6"
     },
     "liquidity_pools": {
       "emitted": true,
@@ -407,7 +409,7 @@
         "AssetBIssuer": "2269b19acca708b39231999579bfc7efea780bbe9ecc5e25c7833e53d6c9752a",
         "AssetBType": "7765de12db1642b26e8e2bbfa134ac5829418aac945bcbb963a50bf6628bf591",
         "ClosedAt": "beb329fed934d67329658d38c0e66834b450542e9d166246a8d272303e1cea96",
-        "CreatedAt": "a4743bc97fb369cb51c6b1fbd56b0505e75082542b95392f832f157903cc4320",
+        "CreatedAt": "d32d0fbe61d9a877a2d788f76b7643fae45ba5d4f2114a15529e9cb4a6be3606",
         "Fee": "4ea37d1f34eee1c92bb2c0860e3a358fc7169a26080fec18ee1bf6b152ce9f8c",
         "LedgerRange": "46eaacb6a95bebe002cefef825cfd5f9c82b7e9d85e2a3e56ccfc68254ed8f5a",
         "LedgerSequence": "81481686b12005a46a23c85b4f48efce174fd8813f2b98035478ce320c28dcd5",
@@ -480,7 +482,7 @@
         "BuyingAssetIssuer": "23002168d157bdfd5bef2c6554e735ea20482644e56caa0e7e9e368f61966577",
         "BuyingAssetType": "0396ca3080c1ce8733be104a992c7e06836d69c390641fc509b88fa7609e1b03",
         "ClosedAt": "9f8687df1c8e9c0212c8373aac7424b697b978824554263d07f750265cb3c48f",
-        "CreatedAt": "847bd2a547ea3f6124d91f86793d806c9f4404cf3d0169d81b1c7ba5df8860b2",
+        "CreatedAt": "c2dfe360a0d03bd8ba3e6cbd02adb8a16ac9bf82d4799d59d39f6ceed229aafa",
         "Flags": "b8cff310f62d4e07d293cf7280fd31458145c4c2b7d7da4a1127fcd2a55ec9fd",
         "LedgerRange": "fc347d41842d1dca721d48e918f633b4f3e0210e9d230fd69666f356f4563667",
         "LedgerSequence": "04eb5bcb8055f28bf714de2a741856de500c7b2f6d98bc6649c8740768e03f35",
@@ -656,6 +658,7 @@
         "OperationID",
         "OperationIndex",
         "To",
+        "ToMuxed",
         "TransactionHash",
         "TransactionID"
       ],
@@ -668,7 +671,7 @@
         "AssetType": "d091a4a125ec22dce79dc99d13fd33297d8937ac8f36c7aad3b1e872da286e6a",
         "ClosedAt": "e88fb78c5f0a30805e48a4608fd233438d566707ed8990b8279413e87dfe0942",
         "ContractID": "1fe7f8f0061682087e08fad65f9da824896721eedd60085913b896108fe6054b",
-        "CreatedAt": "cdd700cd923d59c6b703a5f905a623e52f7dcbab0996da6860211785b9a8dc7b",
+        "CreatedAt": "9ab5ae79606f2e652ad7f2f374b93a978d70cac31e2d0089b90ac96efdc30bd3",
         "EventIndex": "1cd000102b115a47237bf88c5369cd8847446f53ebb7a13472b6ba5721090b03",
         "EventType": "a73e97d1cbe72855b1d9bf51d1e38a3b77d252c4a982912a76a4d30e5d7430eb",
         "From": "7bc6d48f5d830ca90995a103b51a754e46f138e6fc2f768a02595a1fc0578ff0",
@@ -677,13 +680,14 @@
         "OperationID": "ae253eeb15e95e124891d524f92a2c09b667afe65c7c40b93f017f726e1d1fd1",
         "OperationIndex": "45bf5d308d55a8a63f54a76460e50bb98d4ebe821afa1f3c123a51b34978dc24",
         "To": "288159f924b298a4afdf04818b545d8225e7c3e58f74b9921c8b4ded6d387994",
+        "ToMuxed": "008c04afce7747df9ba72bb4f1710859f55f08ad9e36b3f2c3f900b052376c4b",
         "TransactionHash": "7eaf9bea5a4ff3609c7b94993b42b345bfbc8e237f4f4f36d3504127208f36ba",
         "TransactionID": "90d4f7043c08f43b38a6ee05cabe5a164fe0a2bbdfee7323fd6ecf45c8f0f0c0"
       },
       "non_deterministic_columns": [
         "CreatedAt"
       ],
-      "table_digest": "af36e3c9b5c651f7dc97714cea1a006f6f0e326aa206ff0d7f96b7030ea7cfea"
+      "table_digest": "78d2a1de2243166e577c64c30500f13595f787ca05740b7ed39b420f9d3ddefb"
     },
     "trades": {
       "emitted": true,
@@ -867,7 +871,7 @@
         "Balance": "b9cc8796cfbd69bdce40e704a18a1ea0e5b0c5d9e7c6c3094b49915d068dcc17",
         "BuyingLiabilities": "a5a6a732fb565e384d894de14b4ad3ae1b08ee556742df24036070adabc66f4e",
         "ClawbackEnabled": "70590aaf62bc34986a7f87e3946a8badb8098ff668c4a1b682a5b5ad407fdc77",
-        "CreatedAt": "1f4e102608057864366ff26d2415c57f4679c3ec981905e9b0b392f4691d52b1",
+        "CreatedAt": "8223ef97e608cbe3790077ae27e5463a0ee166999aacde7f747932e3bace03db",
         "LedgerRange": "29452878165d1c419bc4990dcad90c65470130e134e68aaf7a38fde8433778d8",
         "LedgerSequence": "d1bb2f57b078221659ba70207f29dbbecf96bad4b3ea972c75e741d73fe78c39",
         "SellingLiabilities": "22fe595bc0e79c3ea2d68a37b601be55ccba33cd4f9f3890d51b7d9fbc5c2906",
@@ -896,7 +900,7 @@
       ],
       "column_digests": {
         "ClosedAt": "fd44f826cf27eeed1e8ebc3cd5f9f82954dec72572d556f10c9abcffb9d3ce37",
-        "CreatedAt": "503d82b7503e6652fe4f87246713ae070a2a8dda2977ae9a8f8384ecb428772f",
+        "CreatedAt": "ba63223529a1c907440fe70139d7184403615ccd012e9ea89e0de0361d5b0e28",
         "Deleted": "c5b1ffbe0f3cc91f3e6b8466203d9e21d8de859dde5da269483d0c8c756cd274",
         "Expired": "43aca0adde186c8d5b7ea089e6b478cce2e28bf0db89783bc6436a931274a89c",
         "KeyHash": "c3d11cb245db559f703da905016f304718b52da77833fd862f3f352ec086925c",

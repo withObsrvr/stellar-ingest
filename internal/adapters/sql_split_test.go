@@ -49,11 +49,11 @@ func TestSchemaAndViewFilesSplitIntoTheExpectedStatements(t *testing.T) {
 		want int
 	}{
 		{"tables", embeddedBronzeSchema, 21},
-		// 21 views plus two COMMENT ON statements. STL-1 asks for the spec a
+		// 21 views plus three COMMENT ON statements. STL-1 asks for the spec a
 		// dataset implements to be named in its schema metadata, and a
 		// comment on the view is where a consumer inspecting the lake will
 		// actually find it.
-		{"views", embeddedBronzeViews, 23},
+		{"views", embeddedBronzeViews, 24},
 	} {
 		got := splitSQLStatements(tc.sql)
 		if len(got) != tc.want {

@@ -793,6 +793,7 @@ type LedgerRowData struct {
 	LedgerHash           string
 	PreviousLedgerHash   string
 	ClosedAt             time.Time
+	ClosedAtMs           time.Time
 	ProtocolVersion      uint32
 	TotalCoins           int64
 	FeePool              int64
@@ -853,6 +854,7 @@ type TokenTransferData struct {
 	EventType   string  // transfer, mint, burn, clawback, fee
 	From        *string // nullable (mint has no from)
 	To          *string // nullable (burn/clawback/fee have no to)
+	ToMuxed     *string // nullable; full muxed destination
 	Asset       string  // canonical: "native" or "credit_alphanum4:CODE:ISSUER"
 	AssetType   string  // native, credit_alphanum4, credit_alphanum12
 	AssetCode   *string // nullable (native has none)

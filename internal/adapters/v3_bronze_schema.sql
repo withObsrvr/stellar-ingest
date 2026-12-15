@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS bronze_store.ledgers_row_v2 (
     total_fee_charged BIGINT,
     contract_events_count INTEGER,
     era_id TEXT,
-    version_label TEXT
+    version_label TEXT,
+    closed_at_ms TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS bronze_store.transactions_row_v2 (
@@ -558,9 +559,8 @@ CREATE TABLE IF NOT EXISTS bronze_store.contract_creations_v1 (
 );
 
 -- Added via migration 004_add_toid_and_token_transfers.
--- Column order MUST match stellar_hot.token_transfers_stream_v1 exactly
--- (positional INSERT by the bronze flusher). See the PG DDL in
--- stellar-postgres-ingester/migrations/004_add_toid_and_token_transfers.sql.
+-- The current Bronze flusher writes this table with an explicit column list.
+-- Keep cold-only columns at the tail and nullable for older publishers.
 CREATE TABLE IF NOT EXISTS bronze_store.token_transfers_stream_v1 (
     ledger_sequence   INTEGER,
     -- transaction_hash removed: 775 GB of incompressible hex for an identity
@@ -585,5 +585,6 @@ CREATE TABLE IF NOT EXISTS bronze_store.token_transfers_stream_v1 (
     ingested_at        TIMESTAMP,
     ledger_range      INTEGER,
     era_id            TEXT,
-    version_label     TEXT
+    version_label     TEXT,
+    to_muxed TEXT
 );

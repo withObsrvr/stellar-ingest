@@ -3,12 +3,13 @@
   "tables": {
     "ledgers": {
       "row_count": 5,
-      "content_hash": "ef6bdbb8db5a4a49d68243d5c9fd8380",
+      "content_hash": "50f9d558140b0618d89447c47d562a3f",
       "columns": [
         "sequence",
         "ledger_hash",
         "previous_ledger_hash",
         "closed_at",
+        "closed_at_ms",
         "protocol_version",
         "total_coins",
         "fee_pool",
@@ -36,7 +37,8 @@
         "base_fee": "d3a8834a9bc3ff86bc67ce416b4643e7",
         "base_reserve": "74988dba6da10d0f489db218836cf24e",
         "bucket_list_size": "5265f85619ad54867f5f55c52ff1be8b",
-        "closed_at": "ff0f04c9b1418735624f04293196bb28",
+        "closed_at": "d48b0b8b7f3a0d76f8967e9da77d646c",
+        "closed_at_ms": "d48b0b8b7f3a0d76f8967e9da77d646c",
         "contract_events_count": "d1d7196bbade351e4677798994c46460",
         "evicted_keys_count": "5265f85619ad54867f5f55c52ff1be8b",
         "failed_tx_count": "d1d7196bbade351e4677798994c46460",

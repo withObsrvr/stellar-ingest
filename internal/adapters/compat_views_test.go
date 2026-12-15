@@ -126,7 +126,8 @@ func TestEveryViewReproducesTheLegacyColumnOrder(t *testing.T) {
 				// Named rather than merely tolerated, so an accidental
 				// addition is still a test failure someone has to look at.
 				allowed := map[string][]string{
-					"token_transfers_stream_v1": {"event_provenance"},
+					"ledgers_row_v2":            {"closed_at_ms"},
+					"token_transfers_stream_v1": {"event_provenance", "to_muxed"},
 				}
 				want := allowed[table]
 				if len(extra) != len(want) {

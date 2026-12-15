@@ -114,8 +114,12 @@ CREATE OR REPLACE VIEW bronze.evicted_keys_state_v1 AS
     FROM bronze_store.evicted_keys_state_v1;
 
 CREATE OR REPLACE VIEW bronze.ledgers_row_v2 AS
-    SELECT sequence, ledger_hash, previous_ledger_hash, closed_at, protocol_version, total_coins, fee_pool, base_fee, base_reserve, max_tx_set_size, successful_tx_count, failed_tx_count, ingested_at, ledger_range, transaction_count, operation_count, tx_set_operation_count, soroban_fee_write1kb, node_id, signature, ledger_header, bucket_list_size, live_soroban_state_size, evicted_keys_count, soroban_op_count, total_fee_charged, contract_events_count, era_id, version_label
+    SELECT sequence, ledger_hash, previous_ledger_hash, closed_at, protocol_version, total_coins, fee_pool, base_fee, base_reserve, max_tx_set_size, successful_tx_count, failed_tx_count, ingested_at, ledger_range, transaction_count, operation_count, tx_set_operation_count, soroban_fee_write1kb, node_id, signature, ledger_header, bucket_list_size, live_soroban_state_size, evicted_keys_count, soroban_op_count, total_fee_charged, contract_events_count, era_id, version_label,
+           COALESCE(closed_at_ms, CASE WHEN protocol_version < 30 THEN closed_at END) AS closed_at_ms
     FROM bronze_store.ledgers_row_v2;
+
+COMMENT ON VIEW bronze.ledgers_row_v2 IS
+    'Ledger close times at millisecond precision implement CAP-88 (Final, protocol 30).';
 
 CREATE OR REPLACE VIEW bronze.liquidity_pools_snapshot_v1 AS
     SELECT liquidity_pool_id, ledger_sequence, closed_at, pool_type, fee, trustline_count, total_pool_shares, asset_a_type, asset_a_code, asset_a_issuer, asset_a_amount, asset_b_type, asset_b_code, asset_b_issuer, asset_b_amount, ingested_at, ledger_range, era_id, version_label
@@ -231,7 +235,8 @@ CREATE OR REPLACE VIEW bronze.token_transfers_stream_v1 AS
              WHEN l.protocol_version IS NULL THEN 'unknown'
              WHEN l.protocol_version >= 23 THEN 'cap67_observed'
              ELSE 'derived_from_operations'
-           END AS event_provenance
+           END AS event_provenance,
+           t.to_muxed
     FROM bronze_store.token_transfers_stream_v1 t
     LEFT JOIN bronze_store.ledgers_row_v2 l
       ON l.sequence = t.ledger_sequence
@@ -240,7 +245,7 @@ CREATE OR REPLACE VIEW bronze.token_transfers_stream_v1 AS
 -- STL-1: the spec this dataset implements, named with its status, in the
 -- schema metadata rather than only in prose a consumer will not read.
 COMMENT ON VIEW bronze.token_transfers_stream_v1 IS
-    'Asset movements. Implements CAP-67 Unified Asset Events (Final, protocol 23). event_provenance distinguishes cap67_observed (protocol >= 23, events read from ledger metadata) from derived_from_operations (protocol < 23, reconstructed by go-stellar-sdk token_transfer from operations, results and ledger-entry changes). See STL-1 and STL-3 of the OBSRVR Engineering Standard.';
+    'Asset movements. Implements CAP-67 Unified Asset Events (Final, protocol 23) and CAP-84 Muxed Contract Addresses (Final, protocol 30). event_provenance distinguishes cap67_observed (protocol >= 23, events read from ledger metadata) from derived_from_operations (protocol < 23, reconstructed by go-stellar-sdk token_transfer from operations, results and ledger-entry changes). See STL-1 and STL-3 of the OBSRVR Engineering Standard.';
 
 CREATE OR REPLACE VIEW bronze.trades_row_v1 AS
     SELECT ledger_sequence, transaction_hash, operation_index, trade_index, trade_type, trade_timestamp, seller_account, selling_asset_code, selling_asset_issuer, selling_amount, buyer_account, buying_asset_code, buying_asset_issuer, buying_amount, price, liquidity_pool_id, closed_at, ledger_range, era_id, version_label
