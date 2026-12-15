@@ -51,9 +51,9 @@ func TestDuckLakeManifestIngestion(t *testing.T) {
 	rows := make([]ParquetLedger, rowCount)
 	for i := range rows {
 		sequence := startLedger + uint32(i)
-		rows[i] = ParquetLedger{Sequence: sequence, LedgerRange: (sequence / 10000) * 10000, PipelineVersion: "integration-test"}
+		rows[i] = ParquetLedger{Sequence: int64(sequence), LedgerRange: int64(sequence / 10000 * 10000), PipelineVersion: "integration-test"}
 	}
-	if err := writer.Write(rows, func(row ParquetLedger) uint32 { return row.LedgerRange }); err != nil {
+	if err := writer.Write(rows, func(row ParquetLedger) uint32 { return uint32(row.LedgerRange) }); err != nil {
 		t.Fatal(err)
 	}
 	if err := writer.Close(); err != nil {

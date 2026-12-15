@@ -3,7 +3,7 @@
   "tables": {
     "account_signers_snapshot": {
       "row_count": 88,
-      "content_hash": "ecfda83b98f38390fd2bd8862fc3b1a3",
+      "content_hash": "4d6407341450e477b4aadccfd2cd8920",
       "columns": [
         "account_id",
         "signer",
@@ -16,7 +16,7 @@
       ],
       "column_hashes": {
         "account_id": "05b08209858f0888544a2b4304c83c4d",
-        "closed_at": "1fe6f037d932ce3b6142b52919f60202",
+        "closed_at": "bf02db172e557de64da50d8a56ef671c",
         "deleted": "49a84ac643d8185040534e050f5a748b",
         "ledger_range": "cfa5717656421651a5f9963210338964",
         "ledger_sequence": "3405b983d02c8f7cfd6ec25b81223787",
@@ -27,7 +27,7 @@
     },
     "accounts_snapshot": {
       "row_count": 1536,
-      "content_hash": "53d86244724a31e0b6a78b486799a143",
+      "content_hash": "18476077416dff76574725c0dd5323b8",
       "columns": [
         "account_id",
         "ledger_sequence",
@@ -60,7 +60,7 @@
         "auth_required": "530dd2fd91628c004a2a369bc0673550",
         "auth_revocable": "530dd2fd91628c004a2a369bc0673550",
         "balance": "763dc458893cc95b74d5c1aec0e65f04",
-        "closed_at": "5e01dcc0351372052c25c585a037aad9",
+        "closed_at": "2ebb2706d9f7cd9cb50d6ee22319f384",
         "flags": "c84da975de655f1d08e318cac767127b",
         "high_threshold": "c025bef33763ed96605a4c4a10875f02",
         "home_domain": "89ecb60b4c34902532be371afaa7976f",
@@ -81,7 +81,7 @@
     },
     "contract_data_snapshot": {
       "row_count": 351,
-      "content_hash": "f020b48efb54c0367e43e98450a85c26",
+      "content_hash": "1bad3b59b4403170f4c9e2e55d45381f",
       "columns": [
         "contract_id",
         "ledger_sequence",
@@ -109,7 +109,7 @@
         "asset_type": "66bcaf23c1722b948fe88f4fc091d29e",
         "balance": "d3f9b9a7dbfa0baab8103f11e27393a9",
         "balance_holder": "5e2ed138fb5901398f6ed6406f546199",
-        "closed_at": "3ba0b4fc1d3aa61413a26046a0d7a403",
+        "closed_at": "e3970012cc3411dbffa86e05db6a09bc",
         "contract_data_xdr": "5d69861ef9877e23d58210516cf7d0a3",
         "contract_durability": "282173d1ab26866be8b4d8d35e9037d9",
         "contract_id": "97f515f2c20d5a89e0c96936f2cc6a0e",
@@ -127,7 +127,7 @@
     },
     "contract_events": {
       "row_count": 9634,
-      "content_hash": "345e80658484777feca50398a2a86bed",
+      "content_hash": "171d7914dbc6223125de5ee748c2e5f5",
       "columns": [
         "contract_id",
         "ledger_sequence",
@@ -152,7 +152,7 @@
         "ledger_range"
       ],
       "column_hashes": {
-        "closed_at": "fc17b48d685499e4c7c305c91e878eeb",
+        "closed_at": "af76ac26363e4355981f53457a55da09",
         "contract_event_xdr": "de6503e7354f4331dca0da35245aaddc",
         "contract_id": "fa7bb8f6ed2eb2b95243758487f80bc8",
         "data_decoded": "f14aec3e6ef148e44a18c0db1dc0ff46",
@@ -177,7 +177,7 @@
     },
     "effects": {
       "row_count": 3439,
-      "content_hash": "2a509968ef4741edb1d28850fe5e47dc",
+      "content_hash": "3796938041bb8abba4e3cb93c8725abe",
       "columns": [
         "ledger_sequence",
         "transaction_hash",
@@ -210,7 +210,7 @@
         "asset_type": "d537168facc82959294d4f4d202a3b0f",
         "authorize_flag": "4f7a9e424a1413536abf2481697b4e0b",
         "clawback_flag": "4f7a9e424a1413536abf2481697b4e0b",
-        "closed_at": "ff2e964728e7b90fb7096592120b70d3",
+        "closed_at": "80cf1340b64610ed99ab9cade46477b7",
         "details_json": "566ef118f4fcadaf028bb86d12bae46a",
         "effect_index": "920dd756e96acf431c2b499c4970a124",
         "effect_type": "cdb9d59f9ecdf67235bd23d661f847eb",
@@ -229,7 +229,7 @@
     },
     "evicted_keys": {
       "row_count": 10000,
-      "content_hash": "bd44bdd539a85d23b8d06513ef9b1af4",
+      "content_hash": "0e5f022be6989ae8af21704693c3fccc",
       "columns": [
         "key_hash",
         "ledger_sequence",
@@ -240,7 +240,7 @@
         "ledger_range"
       ],
       "column_hashes": {
-        "closed_at": "0b0d666fd2cfb0ef9f9d2a351cf7fb14",
+        "closed_at": "6c71731e1c69d2eef4e052ca51ac1f9c",
         "contract_id": "07ea6f1161cb1724d0203c39fb19e6e6",
         "durability": "036fd8bf0be3e2196baea1a206f36c1c",
         "key_hash": "8e015d62aa7b3bffee0ab90b83c71f68",
@@ -251,7 +251,7 @@
     },
     "ledgers": {
       "row_count": 5,
-      "content_hash": "93d0f345719ed889d6287e2b7d0e535a",
+      "content_hash": "811876f0f057d22b70519d27facbcf23",
       "columns": [
         "sequence",
         "ledger_hash",
@@ -285,8 +285,8 @@
         "base_fee": "d3a8834a9bc3ff86bc67ce416b4643e7",
         "base_reserve": "c524672fa5d6c0ebf2368129ebd6b16f",
         "bucket_list_size": "84233883cb1d246b1872341c5ed2aa8d",
-        "closed_at": "9f7094aaab576ed040b7ceb6428f899d",
-        "closed_at_ms": "9f7094aaab576ed040b7ceb6428f899d",
+        "closed_at": "42756a849a2222a928e4799bf21b47ff",
+        "closed_at_ms": "42756a849a2222a928e4799bf21b47ff",
         "contract_events_count": "fc7483bc50cd0df69e5aa9e9c2ec6b5e",
         "evicted_keys_count": "ea518979393584b7a724ddb51bcb6f0f",
         "failed_tx_count": "dd95a6af0a129435ea9f8950829e6342",
@@ -313,7 +313,7 @@
     },
     "liquidity_pools_snapshot": {
       "row_count": 104,
-      "content_hash": "b3cf7b2ff91506ff2643ea7f0faa32cb",
+      "content_hash": "84671a085e916fa9f8e5a2f7ea9703a1",
       "columns": [
         "liquidity_pool_id",
         "ledger_sequence",
@@ -341,7 +341,7 @@
         "asset_b_code": "7c995b6e921d12f38ee9fca567f8489a",
         "asset_b_issuer": "916771f694509eeb992728c948dca1fc",
         "asset_b_type": "bcc3469b5315063c2d1ec98a3f5847d6",
-        "closed_at": "487b01abb978cd46b35b1b120205a340",
+        "closed_at": "aca8db74e4d80d00549eebd4bdfcf747",
         "fee": "cb816b8225960fff40147113dc5ad385",
         "ledger_range": "e10fd28f745585718e9a80944e500c66",
         "ledger_sequence": "d6d0b70b1cf10fdfa2261760baa361c2",
@@ -383,7 +383,7 @@
     },
     "offers_snapshot": {
       "row_count": 852,
-      "content_hash": "74087cddcea70765d4a9747208c1bffd",
+      "content_hash": "39950fdac294644d508e373391d5105c",
       "columns": [
         "offer_id",
         "seller_account",
@@ -405,7 +405,7 @@
         "buying_asset_code": "c4cd492b957989f3d19f7ee9a1d4244e",
         "buying_asset_issuer": "56f210203a6c84f93d1a74a243a2bbee",
         "buying_asset_type": "32eaf725adbb1e1c85d73d0a8c7b0368",
-        "closed_at": "880c668767b190d9f85d879c2bbb75a0",
+        "closed_at": "ef19451e1dbd859711da85709c473c2a",
         "flags": "b42dc440baa5ce470809a4f77da0d774",
         "ledger_range": "580733dbca671ba34c0a41e6b6aa6de3",
         "ledger_sequence": "c8a54c73783bd5f89dd56daba2338a0e",
@@ -419,7 +419,7 @@
     },
     "operations": {
       "row_count": 2895,
-      "content_hash": "add2fd61463b1394e2c3acfe281fddfb",
+      "content_hash": "a6be4893154a232bea9742078be90a3f",
       "columns": [
         "transaction_index",
         "operation_index",
@@ -480,7 +480,13 @@
         "soroban_auth_credentials_types",
         "soroban_auth_addresses",
         "transaction_id",
-        "operation_id"
+        "operation_id",
+        "operation_trace_code",
+        "trustor",
+        "authorize",
+        "authorize_to_maintain_liabilities",
+        "trust_line_flags",
+        "claimants_count"
       ],
       "column_hashes": {
         "amount": "8a69358b7a36b92a8e6f0c906daf6048",
@@ -488,14 +494,17 @@
         "asset_code": "56b7036834abd13359c9ca1baa3bb692",
         "asset_issuer": "3b1daeaac240144c087044b7ab58f70e",
         "asset_type": "ead1078d285bdd983d75258ccfb056f9",
+        "authorize": "257177307cf2fb702997d34d720c295f",
+        "authorize_to_maintain_liabilities": "257177307cf2fb702997d34d720c295f",
         "balance_id": "c75e6f645f4428f7157ff9413b43f63f",
         "bump_to": "257177307cf2fb702997d34d720c295f",
         "buying_asset": "e018903d18e6dc08788adeff3753f6bb",
         "buying_asset_code": "b70f2cae852f06a3dfd07972329ca840",
         "buying_asset_issuer": "b3c5f56984f572528ad949a9e54ade21",
         "buying_asset_type": "84353805e0831c6f6a24af4a53515aa6",
+        "claimants_count": "257177307cf2fb702997d34d720c295f",
         "clear_flags": "257177307cf2fb702997d34d720c295f",
-        "closed_at": "79aa9e8315a55e5955ff185ba6522129",
+        "closed_at": "9440a4f01d508fa3c41ab4e140cb9a2e",
         "contract_calls_json": "5beaae5905361734c69f055005319db3",
         "contracts_involved": "8fae1561dfde18a337880e6d018b861d",
         "data_name": "257177307cf2fb702997d34d720c295f",
@@ -514,6 +523,7 @@
         "operation_id": "66d804425ae2839df27ab9e52a95d29b",
         "operation_index": "4c1554cccf6405f9c40e63a92216a9ed",
         "operation_result_code": "a0e82317eed2e0addee705ac01e23621",
+        "operation_trace_code": "257177307cf2fb702997d34d720c295f",
         "price": "d11dce722aa7ee5d9b2b8975720780b1",
         "price_r": "8852e4628854e389c7838cde84377d19",
         "selling_asset": "f3c0a34c4acdaa56eb8cef0a1757b986",
@@ -540,14 +550,16 @@
         "transaction_id": "7ae8e35bf30b1237b6a6577a2c2d259c",
         "transaction_index": "2dbfbc630b172c10b5b6602dacd796a3",
         "transaction_successful": "575d8fa7e3228914a8a652b55aa528aa",
+        "trust_line_flags": "257177307cf2fb702997d34d720c295f",
         "trustline_limit": "e16e9e954206a9157945116e797ee409",
+        "trustor": "257177307cf2fb702997d34d720c295f",
         "type": "7217e2f7f7af15f314ff6113dcc1f0f0",
         "type_string": "8c77b35915ee021703cfe971492f7fc9"
       }
     },
     "token_transfers": {
       "row_count": 3209,
-      "content_hash": "2beb6a79217686173fb6211afe395a13",
+      "content_hash": "3fb718adf109cd1a5301bfec879bc92a",
       "columns": [
         "ledger_sequence",
         "transaction_id",
@@ -575,7 +587,7 @@
         "asset_code": "4f48e459085a1cd9092c4963338755ed",
         "asset_issuer": "84afbc4dd163514e831621fb337bac36",
         "asset_type": "ed86f0f9e2d6c8af47fb182dae39e8f9",
-        "closed_at": "6a4cf591e9b6233c613b136f9128460d",
+        "closed_at": "4dce6af4ae4cba9f0b4ad429ad8ab053",
         "contract_id": "17739a604698f575dc6858ad067869e3",
         "event_index": "349cb19b2a2ce8fdf5a73912dadcd1ab",
         "event_type": "f60e9e637ae55b750b022a7fb7ca3f53",
@@ -591,7 +603,7 @@
     },
     "trades": {
       "row_count": 344,
-      "content_hash": "7c18567d68f106fc2362ddd71c99537d",
+      "content_hash": "86ef13cbb72443183142e91f6ab8320b",
       "columns": [
         "ledger_sequence",
         "transaction_hash",
@@ -617,7 +629,7 @@
         "buying_amount": "3dcf94464125eb02696c32ade8f9f409",
         "buying_asset_code": "4c6f0e2e767c3f1dd42c18f5d27f1c04",
         "buying_asset_issuer": "25457bfe7cd41c483b8944d4c6acdbe7",
-        "closed_at": "c70429ddb1575d5f21fa0e6f8fdb147b",
+        "closed_at": "612d16875e626292255f5ca3f404e272",
         "ledger_range": "6123b8a5f87fd95edd0af6ff99e883ef",
         "ledger_sequence": "cbb796b7963c7eb1d926b9335ef1ecff",
         "liquidity_pool_id": "4f6578cb4df34a41564f7c9993649b15",
@@ -628,14 +640,14 @@
         "selling_asset_code": "37f53fdc78a0c91714c31b8e45fa9485",
         "selling_asset_issuer": "b3353007a32788afe8313e3bed5bbaf4",
         "trade_index": "49ba37e32e9bcc8be0ffad0bcc4e01a7",
-        "trade_timestamp": "c70429ddb1575d5f21fa0e6f8fdb147b",
+        "trade_timestamp": "612d16875e626292255f5ca3f404e272",
         "trade_type": "0d03bc58af90222f98969745dfd876ce",
         "transaction_hash": "4901c4cf23a609c762f5936c81f80aff"
       }
     },
     "transactions": {
       "row_count": 1376,
-      "content_hash": "fc2a9343c034a98f45e584eb8eb171d0",
+      "content_hash": "76c1d18feb1cc44dcc4b4edba4bad831",
       "columns": [
         "ledger_sequence",
         "transaction_hash",
@@ -684,11 +696,17 @@
         "soroban_data_size_bytes",
         "soroban_data_resources",
         "soroban_contract_events_count",
-        "transaction_id"
+        "transaction_id",
+        "max_fee_bid",
+        "soroban_fee_base",
+        "soroban_fee_resources",
+        "soroban_fee_refund",
+        "soroban_fee_charged",
+        "soroban_fee_wasted"
       ],
       "column_hashes": {
         "account_sequence": "06f695f5ce876f2bd2f02c16322efe80",
-        "closed_at": "d110a0dd8553ddf7ebecfc86a3a0f5a2",
+        "closed_at": "c3f56e563bc792d79e834dc5c5248909",
         "contract_error_code": "c629e28b40de6f2cfe4a47899c62c935",
         "contract_error_type": "da371f9940edff122c601f9e494f4c18",
         "envelope_size_bytes": "65502b364785a64c93107cb12bb0f780",
@@ -703,6 +721,7 @@
         "ledgerbounds_max": "78022b8c5957d91e6faefb69a8ad4b3f",
         "ledgerbounds_min": "e5d3c8aee7653b42854f1918e4aaebc2",
         "max_fee": "f92ef8897e4a05dba917244193c674d7",
+        "max_fee_bid": "722108f956ce25567da1184fcd23af39",
         "memo": "383492e20f167d371f1ba3e9498ed6c5",
         "memo_raw": "182688ff315663bc092f737cf61b50d1",
         "memo_type": "180856df1173d30c7e1bce992198f3db",
@@ -716,6 +735,11 @@
         "soroban_contract_id": "0922312784f71ce151c5176d8f986c7a",
         "soroban_data_resources": "472d06f0268672b29072760fe35046cb",
         "soroban_data_size_bytes": "831c384294a9e981433364548e9e2788",
+        "soroban_fee_base": "722108f956ce25567da1184fcd23af39",
+        "soroban_fee_charged": "722108f956ce25567da1184fcd23af39",
+        "soroban_fee_refund": "722108f956ce25567da1184fcd23af39",
+        "soroban_fee_resources": "722108f956ce25567da1184fcd23af39",
+        "soroban_fee_wasted": "722108f956ce25567da1184fcd23af39",
         "soroban_footprint_read_entries": "0d2496b8f1ea4db70ae63b0180b20641",
         "soroban_footprint_write_entries": "360fc192e29ae4dbb5ab32808dd200ac",
         "soroban_host_function_type": "2603fa47a1c33c444420edff48f3816e",
@@ -773,7 +797,7 @@
     },
     "ttl_snapshot": {
       "row_count": 125,
-      "content_hash": "dc8969d3277f6c3fe16f16f7ff87f8c9",
+      "content_hash": "b6dc2ffe29436f59a4eca7b7334222a8",
       "columns": [
         "key_hash",
         "ledger_sequence",
@@ -786,7 +810,7 @@
         "ledger_range"
       ],
       "column_hashes": {
-        "closed_at": "f06ffbc97dee97630eea78b3ae3ad01f",
+        "closed_at": "395ee82d95488940f81f98ad48b40c7c",
         "deleted": "f3ba1860cf1b5b199a3d91f356067724",
         "expired": "3a08becad55295b0182e51162702ff24",
         "key_hash": "b48c8161c09cb5c092e7983e40516389",

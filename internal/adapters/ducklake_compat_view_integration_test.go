@@ -59,11 +59,11 @@ func TestCompatViewsRenderIdentityFromRealDuckLake(t *testing.T) {
 	// The parent, with the hash encoded exactly as the loader encodes it.
 	txWriter := NewParquetTableWriter[ParquetTransaction](root, "transactions", 0)
 	if err := txWriter.Write([]ParquetTransaction{{
-		LedgerSequence:  seq,
+		LedgerSequence:  int64(seq),
 		TransactionHash: domain.DecodeHashBytes(compatTestHash),
 		TransactionID:   compatTestTxID,
-		LedgerRange:     partition,
-	}}, func(r ParquetTransaction) uint32 { return r.LedgerRange }); err != nil {
+		LedgerRange:     int64(partition),
+	}}, func(r ParquetTransaction) uint32 { return uint32(r.LedgerRange) }); err != nil {
 		t.Fatal(err)
 	}
 	if err := txWriter.Close(); err != nil {
@@ -72,10 +72,10 @@ func TestCompatViewsRenderIdentityFromRealDuckLake(t *testing.T) {
 
 	opWriter := NewParquetTableWriter[ParquetOperation](root, "operations", 0)
 	if err := opWriter.Write([]ParquetOperation{{
-		LedgerSequence: seq,
+		LedgerSequence: int64(seq),
 		TransactionID:  compatTestTxID,
-		LedgerRange:    partition,
-	}}, func(r ParquetOperation) uint32 { return r.LedgerRange }); err != nil {
+		LedgerRange:    int64(partition),
+	}}, func(r ParquetOperation) uint32 { return uint32(r.LedgerRange) }); err != nil {
 		t.Fatal(err)
 	}
 	if err := opWriter.Close(); err != nil {
@@ -84,9 +84,9 @@ func TestCompatViewsRenderIdentityFromRealDuckLake(t *testing.T) {
 
 	evWriter := NewParquetTableWriter[ParquetContractEvent](root, "contract_events", 0)
 	if err := evWriter.Write([]ParquetContractEvent{
-		{LedgerSequence: seq, TransactionID: compatTestTxID, EventIndex: 118, LedgerRange: partition},
-		{LedgerSequence: seq, TransactionID: compatOrphanTxID, EventIndex: 0, LedgerRange: partition},
-	}, func(r ParquetContractEvent) uint32 { return r.LedgerRange }); err != nil {
+		{LedgerSequence: int64(seq), TransactionID: compatTestTxID, EventIndex: 118, LedgerRange: int64(partition)},
+		{LedgerSequence: int64(seq), TransactionID: compatOrphanTxID, EventIndex: 0, LedgerRange: int64(partition)},
+	}, func(r ParquetContractEvent) uint32 { return uint32(r.LedgerRange) }); err != nil {
 		t.Fatal(err)
 	}
 	if err := evWriter.Close(); err != nil {

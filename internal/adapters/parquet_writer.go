@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/withObsrvr/stellar-ingest/internal/domain"
+	"math"
 	"os"
 	"path/filepath"
 	"sync"
@@ -62,7 +63,7 @@ func (w *ParquetTableWriter[T]) getWriter(ledgerRange uint32) (*parquet.GenericW
 		delete(w.writers, olderRange)
 	}
 
-	dir := filepath.Join(w.outputDir, "bronze", w.tableName, fmt.Sprintf("range_%07d", ledgerRange))
+	dir := filepath.Join(w.outputDir, "bronze", w.tableName, fmt.Sprintf("ledger_range=%d", ledgerRange))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, fmt.Errorf("create dir %s: %w", dir, err)
 	}
@@ -129,7 +130,7 @@ func (w *ParquetTableWriter[T]) Close() error {
 // These mirror the bronze data types but with parquet tags for schema definition.
 
 type ParquetTransaction struct {
-	LedgerSequence uint32 `parquet:"ledger_sequence"`
+	LedgerSequence int64 `parquet:"ledger_sequence"`
 	// Stored as the 32 bytes it is, not as 64 hex characters: a digest is
 	// random, so hex costs 2x and compresses by nothing. The
 	// bronze.transactions_row_v2 view renders lower(hex(..)) for consumers.
@@ -144,9 +145,9 @@ type ParquetTransaction struct {
 	MemoType                     *string `parquet:"memo_type,optional"`
 	Memo                         *string `parquet:"memo,optional"`
 	MemoRaw                      *string `parquet:"memo_raw,optional"`
-	CreatedAt                    int64   `parquet:"closed_at,timestamp(microsecond)"`
+	CreatedAt                    int64   `parquet:"closed_at,timestamp(microsecond:local)"`
 	AccountSequence              int64   `parquet:"account_sequence"`
-	LedgerRange                  uint32  `parquet:"ledger_range"`
+	LedgerRange                  int64   `parquet:"ledger_range"`
 	SignaturesCount              int32   `parquet:"signatures_count"`
 	TxEnvelope                   *string `parquet:"tx_envelope,optional"`
 	EnvelopeSizeBytes            int32   `parquet:"envelope_size_bytes"`
@@ -182,78 +183,90 @@ type ParquetTransaction struct {
 	TransactionID                int64   `parquet:"transaction_id"`
 	EraID                        *string `parquet:"era_id,optional"`
 	PipelineVersion              string  `parquet:"version_label"`
+	MaxFeeBid                    *int64  `parquet:"max_fee_bid,optional"`
+	SorobanFeeBase               *int64  `parquet:"soroban_fee_base,optional"`
+	SorobanFeeResources          *int64  `parquet:"soroban_fee_resources,optional"`
+	SorobanFeeRefund             *int64  `parquet:"soroban_fee_refund,optional"`
+	SorobanFeeCharged            *int64  `parquet:"soroban_fee_charged,optional"`
+	SorobanFeeWasted             *int64  `parquet:"soroban_fee_wasted,optional"`
 }
 
 type ParquetOperation struct {
 	// transaction_hash dropped under rule 3: transaction_id below names the
 	// same transaction in 8 bytes rather than 31.4, and the
 	// bronze.operations_row_v2 view recovers the hash by joining the parent.
-	TransactionIndex            int32   `parquet:"transaction_index"`
-	OperationIndex              int32   `parquet:"operation_index"`
-	LedgerSequence              uint32  `parquet:"ledger_sequence"`
-	SourceAccount               string  `parquet:"source_account"`
-	SourceAccountMuxed          *string `parquet:"source_account_muxed,optional"`
-	OpType                      int32   `parquet:"type"`
-	TypeString                  string  `parquet:"type_string"`
-	CreatedAt                   int64   `parquet:"closed_at,timestamp(microsecond)"`
-	TransactionSuccessful       bool    `parquet:"transaction_successful"`
-	OperationResultCode         *string `parquet:"operation_result_code,optional"`
-	LedgerRange                 uint32  `parquet:"ledger_range"`
-	Amount                      *int64  `parquet:"amount,optional"`
-	Asset                       *string `parquet:"asset,optional"`
-	AssetType                   *string `parquet:"asset_type,optional"`
-	AssetCode                   *string `parquet:"asset_code,optional"`
-	AssetIssuer                 *string `parquet:"asset_issuer,optional"`
-	Destination                 *string `parquet:"destination,optional"`
-	SourceAsset                 *string `parquet:"source_asset,optional"`
-	SourceAssetType             *string `parquet:"source_asset_type,optional"`
-	SourceAssetCode             *string `parquet:"source_asset_code,optional"`
-	SourceAssetIssuer           *string `parquet:"source_asset_issuer,optional"`
-	SourceAmount                *int64  `parquet:"source_amount,optional"`
-	DestinationMin              *int64  `parquet:"destination_min,optional"`
-	StartingBalance             *int64  `parquet:"starting_balance,optional"`
-	TrustlineLimit              *int64  `parquet:"trustline_limit,optional"`
-	OfferID                     *int64  `parquet:"offer_id,optional"`
-	Price                       *string `parquet:"price,optional"`
-	PriceR                      *string `parquet:"price_r,optional"`
-	BuyingAsset                 *string `parquet:"buying_asset,optional"`
-	BuyingAssetType             *string `parquet:"buying_asset_type,optional"`
-	BuyingAssetCode             *string `parquet:"buying_asset_code,optional"`
-	BuyingAssetIssuer           *string `parquet:"buying_asset_issuer,optional"`
-	SellingAsset                *string `parquet:"selling_asset,optional"`
-	SellingAssetType            *string `parquet:"selling_asset_type,optional"`
-	SellingAssetCode            *string `parquet:"selling_asset_code,optional"`
-	SellingAssetIssuer          *string `parquet:"selling_asset_issuer,optional"`
-	SetFlags                    *int32  `parquet:"set_flags,optional"`
-	ClearFlags                  *int32  `parquet:"clear_flags,optional"`
-	HomeDomain                  *string `parquet:"home_domain,optional"`
-	MasterWeight                *int32  `parquet:"master_weight,optional"`
-	LowThreshold                *int32  `parquet:"low_threshold,optional"`
-	MediumThreshold             *int32  `parquet:"medium_threshold,optional"`
-	HighThreshold               *int32  `parquet:"high_threshold,optional"`
-	DataName                    *string `parquet:"data_name,optional"`
-	DataValue                   *string `parquet:"data_value,optional"`
-	BalanceID                   *string `parquet:"balance_id,optional"`
-	SponsoredID                 *string `parquet:"sponsored_id,optional"`
-	BumpTo                      *int64  `parquet:"bump_to,optional"`
-	SorobanAuthRequired         *bool   `parquet:"soroban_auth_required,optional"`
-	SorobanOperation            *string `parquet:"soroban_operation,optional"`
-	SorobanContractID           *string `parquet:"soroban_contract_id,optional"`
-	SorobanFunction             *string `parquet:"soroban_function,optional"`
-	SorobanArgumentsJSON        *string `parquet:"soroban_arguments_json,optional"`
-	ContractCallsJSON           *string `parquet:"contract_calls_json,optional"`
-	ContractsInvolved           *string `parquet:"contracts_involved,optional"`
-	MaxCallDepth                *int32  `parquet:"max_call_depth,optional"`
-	SorobanAuthCredentialsTypes *string `parquet:"soroban_auth_credentials_types,optional"`
-	SorobanAuthAddresses        *string `parquet:"soroban_auth_addresses,optional"`
-	TransactionID               int64   `parquet:"transaction_id"`
-	OperationID                 int64   `parquet:"operation_id"`
-	EraID                       *string `parquet:"era_id,optional"`
-	PipelineVersion             string  `parquet:"version_label"`
+	TransactionIndex               int32   `parquet:"transaction_index"`
+	OperationIndex                 int32   `parquet:"operation_index"`
+	LedgerSequence                 int64   `parquet:"ledger_sequence"`
+	SourceAccount                  string  `parquet:"source_account"`
+	SourceAccountMuxed             *string `parquet:"source_account_muxed,optional"`
+	OpType                         int32   `parquet:"type"`
+	TypeString                     string  `parquet:"type_string"`
+	CreatedAt                      int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	TransactionSuccessful          bool    `parquet:"transaction_successful"`
+	OperationResultCode            *string `parquet:"operation_result_code,optional"`
+	LedgerRange                    int64   `parquet:"ledger_range"`
+	Amount                         *int64  `parquet:"amount,optional"`
+	Asset                          *string `parquet:"asset,optional"`
+	AssetType                      *string `parquet:"asset_type,optional"`
+	AssetCode                      *string `parquet:"asset_code,optional"`
+	AssetIssuer                    *string `parquet:"asset_issuer,optional"`
+	Destination                    *string `parquet:"destination,optional"`
+	SourceAsset                    *string `parquet:"source_asset,optional"`
+	SourceAssetType                *string `parquet:"source_asset_type,optional"`
+	SourceAssetCode                *string `parquet:"source_asset_code,optional"`
+	SourceAssetIssuer              *string `parquet:"source_asset_issuer,optional"`
+	SourceAmount                   *int64  `parquet:"source_amount,optional"`
+	DestinationMin                 *int64  `parquet:"destination_min,optional"`
+	StartingBalance                *int64  `parquet:"starting_balance,optional"`
+	TrustlineLimit                 *int64  `parquet:"trustline_limit,optional"`
+	OfferID                        *int64  `parquet:"offer_id,optional"`
+	Price                          *string `parquet:"price,optional"`
+	PriceR                         *string `parquet:"price_r,optional"`
+	BuyingAsset                    *string `parquet:"buying_asset,optional"`
+	BuyingAssetType                *string `parquet:"buying_asset_type,optional"`
+	BuyingAssetCode                *string `parquet:"buying_asset_code,optional"`
+	BuyingAssetIssuer              *string `parquet:"buying_asset_issuer,optional"`
+	SellingAsset                   *string `parquet:"selling_asset,optional"`
+	SellingAssetType               *string `parquet:"selling_asset_type,optional"`
+	SellingAssetCode               *string `parquet:"selling_asset_code,optional"`
+	SellingAssetIssuer             *string `parquet:"selling_asset_issuer,optional"`
+	SetFlags                       *int32  `parquet:"set_flags,optional"`
+	ClearFlags                     *int32  `parquet:"clear_flags,optional"`
+	HomeDomain                     *string `parquet:"home_domain,optional"`
+	MasterWeight                   *int32  `parquet:"master_weight,optional"`
+	LowThreshold                   *int32  `parquet:"low_threshold,optional"`
+	MediumThreshold                *int32  `parquet:"medium_threshold,optional"`
+	HighThreshold                  *int32  `parquet:"high_threshold,optional"`
+	DataName                       *string `parquet:"data_name,optional"`
+	DataValue                      *string `parquet:"data_value,optional"`
+	BalanceID                      *string `parquet:"balance_id,optional"`
+	SponsoredID                    *string `parquet:"sponsored_id,optional"`
+	BumpTo                         *int64  `parquet:"bump_to,optional"`
+	SorobanAuthRequired            *bool   `parquet:"soroban_auth_required,optional"`
+	SorobanOperation               *string `parquet:"soroban_operation,optional"`
+	SorobanContractID              *string `parquet:"soroban_contract_id,optional"`
+	SorobanFunction                *string `parquet:"soroban_function,optional"`
+	SorobanArgumentsJSON           *string `parquet:"soroban_arguments_json,optional"`
+	ContractCallsJSON              *string `parquet:"contract_calls_json,optional"`
+	ContractsInvolved              *string `parquet:"contracts_involved,optional"`
+	MaxCallDepth                   *int32  `parquet:"max_call_depth,optional"`
+	SorobanAuthCredentialsTypes    *string `parquet:"soroban_auth_credentials_types,optional"`
+	SorobanAuthAddresses           *string `parquet:"soroban_auth_addresses,optional"`
+	TransactionID                  int64   `parquet:"transaction_id"`
+	OperationID                    int64   `parquet:"operation_id"`
+	EraID                          *string `parquet:"era_id,optional"`
+	PipelineVersion                string  `parquet:"version_label"`
+	OperationTraceCode             *string `parquet:"operation_trace_code,optional"`
+	Trustor                        *string `parquet:"trustor,optional"`
+	Authorize                      *bool   `parquet:"authorize,optional"`
+	AuthorizeToMaintainLiabilities *bool   `parquet:"authorize_to_maintain_liabilities,optional"`
+	TrustLineFlags                 *int32  `parquet:"trust_line_flags,optional"`
+	ClaimantsCount                 *int32  `parquet:"claimants_count,optional"`
 }
 
 type ParquetEffect struct {
-	LedgerSequence   uint32  `parquet:"ledger_sequence"`
+	LedgerSequence   int64   `parquet:"ledger_sequence"`
 	TransactionHash  string  `parquet:"transaction_hash"`
 	OperationIndex   int32   `parquet:"operation_index"`
 	EffectIndex      int32   `parquet:"effect_index"`
@@ -273,19 +286,19 @@ type ParquetEffect struct {
 	SellerAccount    *string `parquet:"seller_account,optional"`
 	OperationID      *int64  `parquet:"operation_id,optional"`
 	DetailsJSON      *string `parquet:"details_json,optional"`
-	CreatedAt        int64   `parquet:"closed_at,timestamp(microsecond)"`
-	LedgerRange      uint32  `parquet:"ledger_range"`
+	CreatedAt        int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	LedgerRange      int64   `parquet:"ledger_range"`
 	EraID            *string `parquet:"era_id,optional"`
 	PipelineVersion  string  `parquet:"version_label"`
 }
 
 type ParquetTrade struct {
-	LedgerSequence     uint32  `parquet:"ledger_sequence"`
+	LedgerSequence     int64   `parquet:"ledger_sequence"`
 	TransactionHash    string  `parquet:"transaction_hash"`
 	OperationIndex     int32   `parquet:"operation_index"`
 	TradeIndex         int32   `parquet:"trade_index"`
 	TradeType          string  `parquet:"trade_type"`
-	TradeTimestamp     int64   `parquet:"trade_timestamp,timestamp(microsecond)"`
+	TradeTimestamp     int64   `parquet:"trade_timestamp,timestamp(microsecond:local)"`
 	SellerAccount      string  `parquet:"seller_account"`
 	SellingAssetCode   *string `parquet:"selling_asset_code,optional"`
 	SellingAssetIssuer *string `parquet:"selling_asset_issuer,optional"`
@@ -296,38 +309,38 @@ type ParquetTrade struct {
 	BuyingAmount       string  `parquet:"buying_amount"`
 	Price              string  `parquet:"price"`
 	LiquidityPoolID    *string `parquet:"liquidity_pool_id,optional"`
-	CreatedAt          int64   `parquet:"closed_at,timestamp(microsecond)"`
-	LedgerRange        uint32  `parquet:"ledger_range"`
+	CreatedAt          int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	LedgerRange        int64   `parquet:"ledger_range"`
 	EraID              *string `parquet:"era_id,optional"`
 	PipelineVersion    string  `parquet:"version_label"`
 }
 
 type ParquetAccount struct {
 	AccountID           string  `parquet:"account_id"`
-	LedgerSequence      uint32  `parquet:"ledger_sequence"`
-	ClosedAt            int64   `parquet:"closed_at,timestamp(microsecond)"`
+	LedgerSequence      int64   `parquet:"ledger_sequence"`
+	ClosedAt            int64   `parquet:"closed_at,timestamp(microsecond:local)"`
 	Balance             string  `parquet:"balance"`
-	SequenceNumber      uint64  `parquet:"sequence_number"`
-	SequenceLedger      uint32  `parquet:"sequence_ledger"`
-	SequenceTime        uint64  `parquet:"sequence_time"`
-	NumSubentries       uint32  `parquet:"num_subentries"`
-	NumSponsoring       uint32  `parquet:"num_sponsoring"`
-	NumSponsored        uint32  `parquet:"num_sponsored"`
+	SequenceNumber      int64   `parquet:"sequence_number"`
+	SequenceLedger      int64   `parquet:"sequence_ledger"`
+	SequenceTime        int64   `parquet:"sequence_time"`
+	NumSubentries       int32   `parquet:"num_subentries"`
+	NumSponsoring       int32   `parquet:"num_sponsoring"`
+	NumSponsored        int32   `parquet:"num_sponsored"`
 	HomeDomain          *string `parquet:"home_domain,optional"`
-	MasterWeight        uint32  `parquet:"master_weight"`
-	LowThreshold        uint32  `parquet:"low_threshold"`
-	MedThreshold        uint32  `parquet:"med_threshold"`
-	HighThreshold       uint32  `parquet:"high_threshold"`
-	Flags               uint32  `parquet:"flags"`
+	MasterWeight        int32   `parquet:"master_weight"`
+	LowThreshold        int32   `parquet:"low_threshold"`
+	MedThreshold        int32   `parquet:"med_threshold"`
+	HighThreshold       int32   `parquet:"high_threshold"`
+	Flags               int32   `parquet:"flags"`
 	AuthRequired        bool    `parquet:"auth_required"`
 	AuthRevocable       bool    `parquet:"auth_revocable"`
 	AuthImmutable       bool    `parquet:"auth_immutable"`
 	AuthClawbackEnabled bool    `parquet:"auth_clawback_enabled"`
 	Signers             *string `parquet:"signers,optional"`
 	SponsorAccount      *string `parquet:"sponsor_account,optional"`
-	CreatedAt           int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	UpdatedAt           int64   `parquet:"updated_at,timestamp(microsecond)"`
-	LedgerRange         uint32  `parquet:"ledger_range"`
+	CreatedAt           int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	UpdatedAt           int64   `parquet:"updated_at,timestamp(microsecond:local)"`
+	LedgerRange         int64   `parquet:"ledger_range"`
 	EraID               *string `parquet:"era_id,optional"`
 	PipelineVersion     string  `parquet:"version_label"`
 }
@@ -338,9 +351,9 @@ type ParquetContractEvent struct {
 	// transaction identity three times. The bronze.contract_events_stream_v1
 	// view reproduces both from transaction_id and event_index. ~1.5 TB.
 	ContractID               *string `parquet:"contract_id,optional"`
-	LedgerSequence           uint32  `parquet:"ledger_sequence"`
+	LedgerSequence           int64   `parquet:"ledger_sequence"`
 	TransactionID            int64   `parquet:"transaction_id"`
-	ClosedAt                 int64   `parquet:"closed_at,timestamp(microsecond)"`
+	ClosedAt                 int64   `parquet:"closed_at,timestamp(microsecond:local)"`
 	EventType                string  `parquet:"event_type"`
 	InSuccessfulContractCall bool    `parquet:"in_successful_contract_call"`
 	Successful               bool    `parquet:"successful"`
@@ -354,11 +367,11 @@ type ParquetContractEvent struct {
 	Topic1Decoded            *string `parquet:"topic1_decoded,optional"`
 	Topic2Decoded            *string `parquet:"topic2_decoded,optional"`
 	Topic3Decoded            *string `parquet:"topic3_decoded,optional"`
-	OperationIndex           uint32  `parquet:"operation_index"`
+	OperationIndex           int32   `parquet:"operation_index"`
 	EventStream              string  `parquet:"event_stream"`
-	EventIndex               uint32  `parquet:"event_index"`
-	CreatedAt                int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange              uint32  `parquet:"ledger_range"`
+	EventIndex               int32   `parquet:"event_index"`
+	CreatedAt                int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange              int64   `parquet:"ledger_range"`
 	EraID                    *string `parquet:"era_id,optional"`
 	PipelineVersion          string  `parquet:"version_label"`
 }
@@ -382,8 +395,8 @@ type ParquetNativeBalance struct {
 type ParquetOffer struct {
 	OfferID            int64   `parquet:"offer_id"`
 	SellerAccount      string  `parquet:"seller_account"`
-	LedgerSequence     uint32  `parquet:"ledger_sequence"`
-	ClosedAt           int64   `parquet:"closed_at,timestamp(microsecond)"`
+	LedgerSequence     int64   `parquet:"ledger_sequence"`
+	ClosedAt           int64   `parquet:"closed_at,timestamp(microsecond:local)"`
 	SellingAssetType   string  `parquet:"selling_asset_type"`
 	SellingAssetCode   *string `parquet:"selling_asset_code,optional"`
 	SellingAssetIssuer *string `parquet:"selling_asset_issuer,optional"`
@@ -392,9 +405,9 @@ type ParquetOffer struct {
 	BuyingAssetIssuer  *string `parquet:"buying_asset_issuer,optional"`
 	Amount             string  `parquet:"amount"`
 	Price              string  `parquet:"price"`
-	Flags              uint32  `parquet:"flags"`
-	CreatedAt          int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange        uint32  `parquet:"ledger_range"`
+	Flags              int32   `parquet:"flags"`
+	CreatedAt          int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange        int64   `parquet:"ledger_range"`
 	EraID              *string `parquet:"era_id,optional"`
 	PipelineVersion    string  `parquet:"version_label"`
 }
@@ -411,9 +424,9 @@ type ParquetTrustline struct {
 	Authorized                      bool    `parquet:"authorized"`
 	AuthorizedToMaintainLiabilities bool    `parquet:"authorized_to_maintain_liabilities"`
 	ClawbackEnabled                 bool    `parquet:"clawback_enabled"`
-	LedgerSequence                  uint32  `parquet:"ledger_sequence"`
-	CreatedAt                       int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange                     uint32  `parquet:"ledger_range"`
+	LedgerSequence                  int64   `parquet:"ledger_sequence"`
+	CreatedAt                       int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange                     int64   `parquet:"ledger_range"`
 	EraID                           *string `parquet:"era_id,optional"`
 	PipelineVersion                 string  `parquet:"version_label"`
 }
@@ -421,37 +434,38 @@ type ParquetTrustline struct {
 type ParquetAccountSigner struct {
 	AccountID       string  `parquet:"account_id"`
 	Signer          string  `parquet:"signer"`
-	LedgerSequence  uint32  `parquet:"ledger_sequence"`
-	Weight          uint32  `parquet:"weight"`
+	LedgerSequence  int64   `parquet:"ledger_sequence"`
+	Weight          int32   `parquet:"weight"`
 	Sponsor         string  `parquet:"sponsor"`
 	Deleted         bool    `parquet:"deleted"`
-	ClosedAt        int64   `parquet:"closed_at,timestamp(microsecond)"`
-	CreatedAt       int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange     uint32  `parquet:"ledger_range"`
+	ClosedAt        int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	CreatedAt       int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange     int64   `parquet:"ledger_range"`
 	EraID           *string `parquet:"era_id,optional"`
 	PipelineVersion string  `parquet:"version_label"`
 }
 
 type ParquetClaimableBalance struct {
-	BalanceID       string  `parquet:"balance_id"`
-	Sponsor         string  `parquet:"sponsor"`
-	LedgerSequence  uint32  `parquet:"ledger_sequence"`
-	ClosedAt        int64   `parquet:"closed_at,timestamp(microsecond)"`
-	AssetType       string  `parquet:"asset_type"`
-	AssetCode       *string `parquet:"asset_code,optional"`
-	AssetIssuer     *string `parquet:"asset_issuer,optional"`
-	Amount          int64   `parquet:"amount"`
-	ClaimantsCount  int32   `parquet:"claimants_count"`
-	Flags           uint32  `parquet:"flags"`
-	LedgerRange     uint32  `parquet:"ledger_range"`
-	EraID           *string `parquet:"era_id,optional"`
-	PipelineVersion string  `parquet:"version_label"`
+	BalanceID       string     `parquet:"balance_id"`
+	Sponsor         string     `parquet:"sponsor"`
+	LedgerSequence  int64      `parquet:"ledger_sequence"`
+	ClosedAt        int64      `parquet:"closed_at,timestamp(microsecond:local)"`
+	AssetType       string     `parquet:"asset_type"`
+	AssetCode       *string    `parquet:"asset_code,optional"`
+	AssetIssuer     *string    `parquet:"asset_issuer,optional"`
+	Amount          int64      `parquet:"amount"`
+	ClaimantsCount  int32      `parquet:"claimants_count"`
+	Flags           int32      `parquet:"flags"`
+	LedgerRange     int64      `parquet:"ledger_range"`
+	EraID           *string    `parquet:"era_id,optional"`
+	PipelineVersion string     `parquet:"version_label"`
+	IngestedAt      *time.Time `parquet:"ingested_at,timestamp(microsecond:local)"`
 }
 
 type ParquetLiquidityPool struct {
 	LiquidityPoolID string  `parquet:"liquidity_pool_id"`
-	LedgerSequence  uint32  `parquet:"ledger_sequence"`
-	ClosedAt        int64   `parquet:"closed_at,timestamp(microsecond)"`
+	LedgerSequence  int64   `parquet:"ledger_sequence"`
+	ClosedAt        int64   `parquet:"closed_at,timestamp(microsecond:local)"`
 	PoolType        string  `parquet:"pool_type"`
 	Fee             int32   `parquet:"fee"`
 	TrustlineCount  int32   `parquet:"trustline_count"`
@@ -464,43 +478,43 @@ type ParquetLiquidityPool struct {
 	AssetBCode      *string `parquet:"asset_b_code,optional"`
 	AssetBIssuer    *string `parquet:"asset_b_issuer,optional"`
 	AssetBAmount    int64   `parquet:"asset_b_amount"`
-	CreatedAt       int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange     uint32  `parquet:"ledger_range"`
+	CreatedAt       int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange     int64   `parquet:"ledger_range"`
 	EraID           *string `parquet:"era_id,optional"`
 	PipelineVersion string  `parquet:"version_label"`
 }
 
 type ParquetTTL struct {
 	KeyHash            string  `parquet:"key_hash"`
-	LedgerSequence     uint32  `parquet:"ledger_sequence"`
-	LiveUntilLedgerSeq uint32  `parquet:"live_until_ledger_seq"`
+	LedgerSequence     int64   `parquet:"ledger_sequence"`
+	LiveUntilLedgerSeq int64   `parquet:"live_until_ledger_seq"`
 	TTLRemaining       int64   `parquet:"ttl_remaining"`
 	Expired            bool    `parquet:"expired"`
 	LastModifiedLedger int32   `parquet:"last_modified_ledger"`
 	Deleted            bool    `parquet:"deleted"`
-	ClosedAt           int64   `parquet:"closed_at,timestamp(microsecond)"`
-	CreatedAt          int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange        uint32  `parquet:"ledger_range"`
+	ClosedAt           int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	CreatedAt          int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange        int64   `parquet:"ledger_range"`
 	EraID              *string `parquet:"era_id,optional"`
 	PipelineVersion    string  `parquet:"version_label"`
 }
 
 type ParquetEvictedKey struct {
 	KeyHash         string  `parquet:"key_hash"`
-	LedgerSequence  uint32  `parquet:"ledger_sequence"`
+	LedgerSequence  int64   `parquet:"ledger_sequence"`
 	ContractID      string  `parquet:"contract_id"`
 	KeyType         string  `parquet:"key_type"`
 	Durability      string  `parquet:"durability"`
-	ClosedAt        int64   `parquet:"closed_at,timestamp(microsecond)"`
-	CreatedAt       int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange     uint32  `parquet:"ledger_range"`
+	ClosedAt        int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	CreatedAt       int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange     int64   `parquet:"ledger_range"`
 	EraID           *string `parquet:"era_id,optional"`
 	PipelineVersion string  `parquet:"version_label"`
 }
 
 type ParquetContractData struct {
 	ContractId         string  `parquet:"contract_id"`
-	LedgerSequence     uint32  `parquet:"ledger_sequence"`
+	LedgerSequence     int64   `parquet:"ledger_sequence"`
 	LedgerKeyHash      string  `parquet:"ledger_key_hash"`
 	ContractKeyType    string  `parquet:"contract_key_type"`
 	ContractDurability string  `parquet:"contract_durability"`
@@ -512,13 +526,13 @@ type ParquetContractData struct {
 	LastModifiedLedger int32   `parquet:"last_modified_ledger"`
 	LedgerEntryChange  int32   `parquet:"ledger_entry_change"`
 	Deleted            bool    `parquet:"deleted"`
-	ClosedAt           int64   `parquet:"closed_at,timestamp(microsecond)"`
+	ClosedAt           int64   `parquet:"closed_at,timestamp(microsecond:local)"`
 	ContractDataXDR    string  `parquet:"contract_data_xdr"`
 	TokenName          *string `parquet:"token_name,optional"`
 	TokenSymbol        *string `parquet:"token_symbol,optional"`
 	TokenDecimals      *int32  `parquet:"token_decimals,optional"`
-	CreatedAt          int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange        uint32  `parquet:"ledger_range"`
+	CreatedAt          int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange        int64   `parquet:"ledger_range"`
 	EraID              *string `parquet:"era_id,optional"`
 	PipelineVersion    string  `parquet:"version_label"`
 }
@@ -530,8 +544,8 @@ type ParquetContractCode struct {
 	LastModifiedLedger int32   `parquet:"last_modified_ledger"`
 	LedgerEntryChange  int32   `parquet:"ledger_entry_change"`
 	Deleted            bool    `parquet:"deleted"`
-	ClosedAt           int64   `parquet:"closed_at,timestamp(microsecond)"`
-	LedgerSequence     uint32  `parquet:"ledger_sequence"`
+	ClosedAt           int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	LedgerSequence     int64   `parquet:"ledger_sequence"`
 	NInstructions      *int64  `parquet:"n_instructions,optional"`
 	NFunctions         *int64  `parquet:"n_functions,optional"`
 	NGlobals           *int64  `parquet:"n_globals,optional"`
@@ -542,22 +556,22 @@ type ParquetContractCode struct {
 	NImports           *int64  `parquet:"n_imports,optional"`
 	NExports           *int64  `parquet:"n_exports,optional"`
 	NDataSegmentBytes  *int64  `parquet:"n_data_segment_bytes,optional"`
-	CreatedAt          int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange        uint32  `parquet:"ledger_range"`
+	CreatedAt          int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange        int64   `parquet:"ledger_range"`
 	EraID              *string `parquet:"era_id,optional"`
 	PipelineVersion    string  `parquet:"version_label"`
 }
 
 type ParquetRestoredKey struct {
 	KeyHash            string  `parquet:"key_hash"`
-	LedgerSequence     uint32  `parquet:"ledger_sequence"`
+	LedgerSequence     int64   `parquet:"ledger_sequence"`
 	ContractID         string  `parquet:"contract_id"`
 	KeyType            string  `parquet:"key_type"`
 	Durability         string  `parquet:"durability"`
-	RestoredFromLedger uint32  `parquet:"restored_from_ledger"`
-	ClosedAt           int64   `parquet:"closed_at,timestamp(microsecond)"`
-	CreatedAt          int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange        uint32  `parquet:"ledger_range"`
+	RestoredFromLedger int64   `parquet:"restored_from_ledger"`
+	ClosedAt           int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	CreatedAt          int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange        int64   `parquet:"ledger_range"`
 	EraID              *string `parquet:"era_id,optional"`
 	PipelineVersion    string  `parquet:"version_label"`
 }
@@ -572,19 +586,19 @@ type ParquetContractCreation struct {
 	ExecutableType   string  `parquet:"executable_type"`
 	ExternalRefOwner *string `parquet:"external_ref_owner,optional"`
 	ExternalRefTag   *string `parquet:"external_ref_tag,optional"`
-	CreatedLedger    uint32  `parquet:"created_ledger"`
-	CreatedAt        int64   `parquet:"closed_at,timestamp(microsecond)"`
-	LedgerRange      uint32  `parquet:"ledger_range"`
+	CreatedLedger    int64   `parquet:"created_ledger"`
+	CreatedAt        int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	LedgerRange      int64   `parquet:"ledger_range"`
 	EraID            *string `parquet:"era_id,optional"`
 	PipelineVersion  string  `parquet:"version_label"`
 }
 
 type ParquetConfigSetting struct {
 	ConfigSettingID                 int32   `parquet:"config_setting_id"`
-	LedgerSequence                  uint32  `parquet:"ledger_sequence"`
+	LedgerSequence                  int64   `parquet:"ledger_sequence"`
 	LastModifiedLedger              int32   `parquet:"last_modified_ledger"`
 	Deleted                         bool    `parquet:"deleted"`
-	ClosedAt                        int64   `parquet:"closed_at,timestamp(microsecond)"`
+	ClosedAt                        int64   `parquet:"closed_at,timestamp(microsecond:local)"`
 	LedgerMaxInstructions           *int64  `parquet:"ledger_max_instructions,optional"`
 	TxMaxInstructions               *int64  `parquet:"tx_max_instructions,optional"`
 	FeeRatePerInstructionsIncrement *int64  `parquet:"fee_rate_per_instructions_increment,optional"`
@@ -600,8 +614,8 @@ type ParquetConfigSetting struct {
 	TxMaxFootprintEntries           *int64  `parquet:"tx_max_footprint_entries,optional"`
 	ContractMaxSizeBytes            *int64  `parquet:"contract_max_size_bytes,optional"`
 	ConfigSettingXDR                string  `parquet:"config_setting_xdr"`
-	CreatedAt                       int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange                     uint32  `parquet:"ledger_range"`
+	CreatedAt                       int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange                     int64   `parquet:"ledger_range"`
 	EraID                           *string `parquet:"era_id,optional"`
 	PipelineVersion                 string  `parquet:"version_label"`
 	ObservationSource               string  `parquet:"observation_source"`
@@ -622,11 +636,11 @@ type ParquetConfigSetting struct {
 // token_transfers_raw from contract_events_stream_v1, joined to transactions
 // on *that* table's hash). It was written and never read.
 type ParquetTokenTransfer struct {
-	LedgerSequence  uint32  `parquet:"ledger_sequence"`
+	LedgerSequence  int32   `parquet:"ledger_sequence"`
 	TransactionID   int64   `parquet:"transaction_id"`
 	OperationID     *int64  `parquet:"operation_id,optional"`
 	OperationIndex  *int32  `parquet:"operation_index,optional"`
-	EventIndex      uint32  `parquet:"event_index"`
+	EventIndex      int64   `parquet:"event_index"`
 	EventType       string  `parquet:"event_type"`
 	From            *string `parquet:"from,optional"`
 	To              *string `parquet:"to,optional"`
@@ -638,9 +652,9 @@ type ParquetTokenTransfer struct {
 	Amount          float64 `parquet:"amount"`
 	AmountRaw       string  `parquet:"amount_raw"`
 	ContractID      string  `parquet:"contract_id"`
-	ClosedAt        int64   `parquet:"closed_at,timestamp(microsecond)"`
-	CreatedAt       int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange     uint32  `parquet:"ledger_range"`
+	ClosedAt        int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	CreatedAt       int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange     int32   `parquet:"ledger_range"`
 	EraID           *string `parquet:"era_id,optional"`
 	PipelineVersion string  `parquet:"version_label"`
 }
@@ -649,17 +663,17 @@ type ParquetTokenTransfer struct {
 
 // ParquetWriterFull replaces the stub ParquetWriter with real Parquet output.
 type ParquetLedger struct {
-	Sequence             uint32  `parquet:"sequence"`
+	Sequence             int64   `parquet:"sequence"`
 	LedgerHash           string  `parquet:"ledger_hash"`
 	PreviousLedgerHash   string  `parquet:"previous_ledger_hash"`
-	ClosedAt             int64   `parquet:"closed_at,timestamp(microsecond)"`
-	ClosedAtMs           int64   `parquet:"closed_at_ms,timestamp(microsecond)"`
-	ProtocolVersion      uint32  `parquet:"protocol_version"`
+	ClosedAt             int64   `parquet:"closed_at,timestamp(microsecond:local)"`
+	ClosedAtMs           int64   `parquet:"closed_at_ms,timestamp(microsecond:local)"`
+	ProtocolVersion      int32   `parquet:"protocol_version"`
 	TotalCoins           int64   `parquet:"total_coins"`
 	FeePool              int64   `parquet:"fee_pool"`
-	BaseFee              uint32  `parquet:"base_fee"`
-	BaseReserve          uint32  `parquet:"base_reserve"`
-	MaxTxSetSize         uint32  `parquet:"max_tx_set_size"`
+	BaseFee              int32   `parquet:"base_fee"`
+	BaseReserve          int32   `parquet:"base_reserve"`
+	MaxTxSetSize         int32   `parquet:"max_tx_set_size"`
 	TransactionCount     int32   `parquet:"transaction_count"`
 	OperationCount       int32   `parquet:"operation_count"`
 	SuccessfulTxCount    int32   `parquet:"successful_tx_count"`
@@ -675,8 +689,8 @@ type ParquetLedger struct {
 	SorobanOpCount       *int32  `parquet:"soroban_op_count,optional"`
 	TotalFeeCharged      *int64  `parquet:"total_fee_charged,optional"`
 	ContractEventsCount  *int32  `parquet:"contract_events_count,optional"`
-	IngestionTimestamp   int64   `parquet:"ingested_at,timestamp(microsecond)"`
-	LedgerRange          uint32  `parquet:"ledger_range"`
+	IngestionTimestamp   int64   `parquet:"ingested_at,timestamp(microsecond:local)"`
+	LedgerRange          int64   `parquet:"ledger_range"`
 	EraID                *string `parquet:"era_id,optional"`
 	PipelineVersion      string  `parquet:"version_label"`
 }
@@ -750,7 +764,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 		rows := make([]ParquetTransaction, len(batch.Transactions))
 		for i, t := range batch.Transactions {
 			rows[i] = ParquetTransaction{
-				LedgerSequence:               t.LedgerSequence,
+				LedgerSequence:               int64(t.LedgerSequence),
 				TransactionHash:              domain.DecodeHashBytes(t.TransactionHash),
 				SourceAccount:                t.SourceAccount,
 				SourceAccountMuxed:           t.SourceAccountMuxed,
@@ -764,7 +778,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				MemoRaw:                      t.MemoRaw,
 				CreatedAt:                    t.CreatedAt.UnixMicro(),
 				AccountSequence:              t.AccountSequence,
-				LedgerRange:                  t.LedgerRange,
+				LedgerRange:                  int64(t.LedgerRange),
 				SignaturesCount:              int32(t.SignaturesCount),
 				TxEnvelope:                   t.TxEnvelope,
 				EnvelopeSizeBytes:            int32(t.EnvelopeSizeBytes),
@@ -802,7 +816,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				PipelineVersion:              pw.pipelineVersion,
 			}
 		}
-		if err := pw.transactions.Write(rows, func(r ParquetTransaction) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.transactions.Write(rows, func(r ParquetTransaction) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write transactions: %w", err)
 		}
 	}
@@ -845,7 +859,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 			rows[i] = ParquetOperation{
 				TransactionIndex:            int32(o.TransactionIndex),
 				OperationIndex:              int32(o.OperationIndex),
-				LedgerSequence:              o.LedgerSequence,
+				LedgerSequence:              int64(o.LedgerSequence),
 				SourceAccount:               o.SourceAccount,
 				SourceAccountMuxed:          o.SourceAccountMuxed,
 				OpType:                      int32(o.OpType),
@@ -853,7 +867,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				CreatedAt:                   o.CreatedAt.UnixMicro(),
 				TransactionSuccessful:       o.TransactionSuccessful,
 				OperationResultCode:         o.OperationResultCode,
-				LedgerRange:                 o.LedgerRange,
+				LedgerRange:                 int64(o.LedgerRange),
 				Amount:                      o.Amount,
 				Asset:                       o.Asset,
 				AssetType:                   o.AssetType,
@@ -907,7 +921,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				PipelineVersion:             pw.pipelineVersion,
 			}
 		}
-		if err := pw.operations.Write(rows, func(r ParquetOperation) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.operations.Write(rows, func(r ParquetOperation) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write operations: %w", err)
 		}
 	}
@@ -922,7 +936,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				signerWeight = &w
 			}
 			rows[i] = ParquetEffect{
-				LedgerSequence:   e.LedgerSequence,
+				LedgerSequence:   int64(e.LedgerSequence),
 				TransactionHash:  e.TransactionHash,
 				OperationIndex:   int32(e.OperationIndex),
 				EffectIndex:      int32(e.EffectIndex),
@@ -943,12 +957,12 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				OperationID:      e.OperationID,
 				DetailsJSON:      e.DetailsJSON,
 				CreatedAt:        e.CreatedAt.UnixMicro(),
-				LedgerRange:      e.LedgerRange,
+				LedgerRange:      int64(e.LedgerRange),
 				EraID:            e.EraID,
 				PipelineVersion:  pw.pipelineVersion,
 			}
 		}
-		if err := pw.effects.Write(rows, func(r ParquetEffect) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.effects.Write(rows, func(r ParquetEffect) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write effects: %w", err)
 		}
 	}
@@ -958,7 +972,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 		rows := make([]ParquetTrade, len(batch.Trades))
 		for i, t := range batch.Trades {
 			rows[i] = ParquetTrade{
-				LedgerSequence:     t.LedgerSequence,
+				LedgerSequence:     int64(t.LedgerSequence),
 				TransactionHash:    t.TransactionHash,
 				OperationIndex:     int32(t.OperationIndex),
 				TradeIndex:         int32(t.TradeIndex),
@@ -975,12 +989,12 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				Price:              t.Price,
 				LiquidityPoolID:    t.LiquidityPoolID,
 				CreatedAt:          t.CreatedAt.UnixMicro(),
-				LedgerRange:        t.LedgerRange,
+				LedgerRange:        int64(t.LedgerRange),
 				EraID:              t.EraID,
 				PipelineVersion:    pw.pipelineVersion,
 			}
 		}
-		if err := pw.trades.Write(rows, func(r ParquetTrade) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.trades.Write(rows, func(r ParquetTrade) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write trades: %w", err)
 		}
 	}
@@ -989,23 +1003,29 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 	if len(batch.Accounts) > 0 {
 		rows := make([]ParquetAccount, len(batch.Accounts))
 		for i, a := range batch.Accounts {
+			if a.SequenceNumber|a.SequenceTime > math.MaxInt64 {
+				return fmt.Errorf("Accounts row %d exceeds DuckLake signed integer range", i)
+			}
+			if a.NumSubentries|a.NumSponsoring|a.NumSponsored|a.MasterWeight|a.LowThreshold|a.MedThreshold|a.HighThreshold|a.Flags > math.MaxInt32 {
+				return fmt.Errorf("Accounts row %d exceeds DuckLake signed integer range", i)
+			}
 			rows[i] = ParquetAccount{
 				AccountID:           a.AccountID,
-				LedgerSequence:      a.LedgerSequence,
+				LedgerSequence:      int64(a.LedgerSequence),
 				ClosedAt:            a.ClosedAt.UnixMicro(),
 				Balance:             a.Balance,
-				SequenceNumber:      a.SequenceNumber,
-				SequenceLedger:      a.SequenceLedger,
-				SequenceTime:        a.SequenceTime,
-				NumSubentries:       a.NumSubentries,
-				NumSponsoring:       a.NumSponsoring,
-				NumSponsored:        a.NumSponsored,
+				SequenceNumber:      int64(a.SequenceNumber),
+				SequenceLedger:      int64(a.SequenceLedger),
+				SequenceTime:        int64(a.SequenceTime),
+				NumSubentries:       int32(a.NumSubentries),
+				NumSponsoring:       int32(a.NumSponsoring),
+				NumSponsored:        int32(a.NumSponsored),
 				HomeDomain:          a.HomeDomain,
-				MasterWeight:        a.MasterWeight,
-				LowThreshold:        a.LowThreshold,
-				MedThreshold:        a.MedThreshold,
-				HighThreshold:       a.HighThreshold,
-				Flags:               a.Flags,
+				MasterWeight:        int32(a.MasterWeight),
+				LowThreshold:        int32(a.LowThreshold),
+				MedThreshold:        int32(a.MedThreshold),
+				HighThreshold:       int32(a.HighThreshold),
+				Flags:               int32(a.Flags),
 				AuthRequired:        a.AuthRequired,
 				AuthRevocable:       a.AuthRevocable,
 				AuthImmutable:       a.AuthImmutable,
@@ -1014,12 +1034,12 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				SponsorAccount:      a.SponsorAccount,
 				CreatedAt:           a.CreatedAt.UnixMicro(),
 				UpdatedAt:           a.UpdatedAt.UnixMicro(),
-				LedgerRange:         a.LedgerRange,
+				LedgerRange:         int64(a.LedgerRange),
 				EraID:               a.EraID,
 				PipelineVersion:     pw.pipelineVersion,
 			}
 		}
-		if err := pw.accounts.Write(rows, func(r ParquetAccount) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.accounts.Write(rows, func(r ParquetAccount) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write accounts: %w", err)
 		}
 	}
@@ -1028,9 +1048,12 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 	if len(batch.ContractEvents) > 0 {
 		rows := make([]ParquetContractEvent, len(batch.ContractEvents))
 		for i, e := range batch.ContractEvents {
+			if e.OperationIndex|e.EventIndex > math.MaxInt32 {
+				return fmt.Errorf("contract event row %d index exceeds DuckLake INTEGER range", i)
+			}
 			rows[i] = ParquetContractEventFromData(e, pw.pipelineVersion)
 		}
-		if err := pw.contractEvents.Write(rows, func(r ParquetContractEvent) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.contractEvents.Write(rows, func(r ParquetContractEvent) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write contract_events: %w", err)
 		}
 	}
@@ -1039,16 +1062,19 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 	if len(batch.Offers) > 0 {
 		rows := make([]ParquetOffer, len(batch.Offers))
 		for i, o := range batch.Offers {
+			if o.Flags > math.MaxInt32 {
+				return fmt.Errorf("Offers row %d exceeds DuckLake signed integer range", i)
+			}
 			rows[i] = ParquetOffer{
-				OfferID: o.OfferID, SellerAccount: o.SellerAccount, LedgerSequence: o.LedgerSequence,
+				OfferID: o.OfferID, SellerAccount: o.SellerAccount, LedgerSequence: int64(o.LedgerSequence),
 				ClosedAt: o.ClosedAt.UnixMicro(), SellingAssetType: o.SellingAssetType, SellingAssetCode: o.SellingAssetCode,
 				SellingAssetIssuer: o.SellingAssetIssuer, BuyingAssetType: o.BuyingAssetType, BuyingAssetCode: o.BuyingAssetCode,
-				BuyingAssetIssuer: o.BuyingAssetIssuer, Amount: o.Amount, Price: o.Price, Flags: o.Flags,
-				CreatedAt: o.CreatedAt.UnixMicro(), LedgerRange: o.LedgerRange,
+				BuyingAssetIssuer: o.BuyingAssetIssuer, Amount: o.Amount, Price: o.Price, Flags: int32(o.Flags),
+				CreatedAt: o.CreatedAt.UnixMicro(), LedgerRange: int64(o.LedgerRange),
 				EraID: o.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.offers.Write(rows, func(r ParquetOffer) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.offers.Write(rows, func(r ParquetOffer) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write offers: %w", err)
 		}
 	}
@@ -1062,11 +1088,11 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				Balance: t.Balance, TrustLimit: t.TrustLimit, BuyingLiabilities: t.BuyingLiabilities,
 				SellingLiabilities: t.SellingLiabilities, Authorized: t.Authorized,
 				AuthorizedToMaintainLiabilities: t.AuthorizedToMaintainLiabilities, ClawbackEnabled: t.ClawbackEnabled,
-				LedgerSequence: t.LedgerSequence, CreatedAt: t.CreatedAt.UnixMicro(), LedgerRange: t.LedgerRange,
+				LedgerSequence: int64(t.LedgerSequence), CreatedAt: t.CreatedAt.UnixMicro(), LedgerRange: int64(t.LedgerRange),
 				EraID: t.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.trustlines.Write(rows, func(r ParquetTrustline) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.trustlines.Write(rows, func(r ParquetTrustline) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write trustlines: %w", err)
 		}
 	}
@@ -1075,14 +1101,17 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 	if len(batch.AccountSigners) > 0 {
 		rows := make([]ParquetAccountSigner, len(batch.AccountSigners))
 		for i, s := range batch.AccountSigners {
+			if s.Weight > math.MaxInt32 {
+				return fmt.Errorf("AccountSigners row %d exceeds DuckLake signed integer range", i)
+			}
 			rows[i] = ParquetAccountSigner{
-				AccountID: s.AccountID, Signer: s.Signer, LedgerSequence: s.LedgerSequence,
-				Weight: s.Weight, Sponsor: s.Sponsor, Deleted: s.Deleted,
-				ClosedAt: s.ClosedAt.UnixMicro(), CreatedAt: s.CreatedAt.UnixMicro(), LedgerRange: s.LedgerRange,
+				AccountID: s.AccountID, Signer: s.Signer, LedgerSequence: int64(s.LedgerSequence),
+				Weight: int32(s.Weight), Sponsor: s.Sponsor, Deleted: s.Deleted,
+				ClosedAt: s.ClosedAt.UnixMicro(), CreatedAt: s.CreatedAt.UnixMicro(), LedgerRange: int64(s.LedgerRange),
 				EraID: s.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.accountSigners.Write(rows, func(r ParquetAccountSigner) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.accountSigners.Write(rows, func(r ParquetAccountSigner) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write account_signers: %w", err)
 		}
 	}
@@ -1091,15 +1120,18 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 	if len(batch.ClaimableBalances) > 0 {
 		rows := make([]ParquetClaimableBalance, len(batch.ClaimableBalances))
 		for i, b := range batch.ClaimableBalances {
+			if b.Flags > math.MaxInt32 {
+				return fmt.Errorf("ClaimableBalances row %d exceeds DuckLake signed integer range", i)
+			}
 			rows[i] = ParquetClaimableBalance{
-				BalanceID: b.BalanceID, Sponsor: b.Sponsor, LedgerSequence: b.LedgerSequence,
+				BalanceID: b.BalanceID, Sponsor: b.Sponsor, LedgerSequence: int64(b.LedgerSequence),
 				ClosedAt: b.ClosedAt.UnixMicro(), AssetType: b.AssetType, AssetCode: b.AssetCode,
 				AssetIssuer: b.AssetIssuer, Amount: b.Amount, ClaimantsCount: b.ClaimantsCount,
-				Flags: b.Flags, LedgerRange: b.LedgerRange,
+				Flags: int32(b.Flags), LedgerRange: int64(b.LedgerRange),
 				EraID: b.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.claimableBalances.Write(rows, func(r ParquetClaimableBalance) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.claimableBalances.Write(rows, func(r ParquetClaimableBalance) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write claimable_balances: %w", err)
 		}
 	}
@@ -1109,15 +1141,15 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 		rows := make([]ParquetLiquidityPool, len(batch.LiquidityPools))
 		for i, p := range batch.LiquidityPools {
 			rows[i] = ParquetLiquidityPool{
-				LiquidityPoolID: p.LiquidityPoolID, LedgerSequence: p.LedgerSequence, ClosedAt: p.ClosedAt.UnixMicro(),
+				LiquidityPoolID: p.LiquidityPoolID, LedgerSequence: int64(p.LedgerSequence), ClosedAt: p.ClosedAt.UnixMicro(),
 				PoolType: p.PoolType, Fee: p.Fee, TrustlineCount: p.TrustlineCount, TotalPoolShares: p.TotalPoolShares,
 				AssetAType: p.AssetAType, AssetACode: p.AssetACode, AssetAIssuer: p.AssetAIssuer, AssetAAmount: p.AssetAAmount,
 				AssetBType: p.AssetBType, AssetBCode: p.AssetBCode, AssetBIssuer: p.AssetBIssuer, AssetBAmount: p.AssetBAmount,
-				CreatedAt: p.CreatedAt.UnixMicro(), LedgerRange: p.LedgerRange,
+				CreatedAt: p.CreatedAt.UnixMicro(), LedgerRange: int64(p.LedgerRange),
 				EraID: p.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.liquidityPools.Write(rows, func(r ParquetLiquidityPool) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.liquidityPools.Write(rows, func(r ParquetLiquidityPool) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write liquidity_pools: %w", err)
 		}
 	}
@@ -1128,7 +1160,7 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 		for i, c := range batch.ConfigSettings {
 			rows[i] = ParquetConfigSetting{
 				ConfigSettingID:                 c.ConfigSettingID,
-				LedgerSequence:                  c.LedgerSequence,
+				LedgerSequence:                  int64(c.LedgerSequence),
 				LastModifiedLedger:              c.LastModifiedLedger,
 				Deleted:                         c.Deleted,
 				ClosedAt:                        c.ClosedAt.UnixMicro(),
@@ -1148,14 +1180,14 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				ContractMaxSizeBytes:            uint32ToInt64Ptr(c.ContractMaxSizeBytes),
 				ConfigSettingXDR:                c.ConfigSettingXDR,
 				CreatedAt:                       c.CreatedAt.UnixMicro(),
-				LedgerRange:                     c.LedgerRange,
+				LedgerRange:                     int64(c.LedgerRange),
 				EraID:                           c.EraID,
 				PipelineVersion:                 pw.pipelineVersion,
 				ObservationSource:               c.ObservationSource,
 				ResolvedAtLedger:                c.ResolvedAtLedger,
 			}
 		}
-		if err := pw.configSettings.Write(rows, func(r ParquetConfigSetting) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.configSettings.Write(rows, func(r ParquetConfigSetting) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write config_settings: %w", err)
 		}
 	}
@@ -1165,13 +1197,13 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 		rows := make([]ParquetTTL, len(batch.TTLEntries))
 		for i, t := range batch.TTLEntries {
 			rows[i] = ParquetTTL{
-				KeyHash: t.KeyHash, LedgerSequence: t.LedgerSequence, LiveUntilLedgerSeq: t.LiveUntilLedgerSeq,
+				KeyHash: t.KeyHash, LedgerSequence: int64(t.LedgerSequence), LiveUntilLedgerSeq: int64(t.LiveUntilLedgerSeq),
 				TTLRemaining: t.TTLRemaining, Expired: t.Expired, LastModifiedLedger: t.LastModifiedLedger,
-				Deleted: t.Deleted, ClosedAt: t.ClosedAt.UnixMicro(), CreatedAt: t.CreatedAt.UnixMicro(), LedgerRange: t.LedgerRange,
+				Deleted: t.Deleted, ClosedAt: t.ClosedAt.UnixMicro(), CreatedAt: t.CreatedAt.UnixMicro(), LedgerRange: int64(t.LedgerRange),
 				EraID: t.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.ttl.Write(rows, func(r ParquetTTL) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.ttl.Write(rows, func(r ParquetTTL) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write ttl: %w", err)
 		}
 	}
@@ -1181,12 +1213,12 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 		rows := make([]ParquetEvictedKey, len(batch.EvictedKeys))
 		for i, e := range batch.EvictedKeys {
 			rows[i] = ParquetEvictedKey{
-				KeyHash: e.KeyHash, LedgerSequence: e.LedgerSequence, ContractID: e.ContractID,
-				KeyType: e.KeyType, Durability: e.Durability, ClosedAt: e.ClosedAt.UnixMicro(), CreatedAt: e.CreatedAt.UnixMicro(), LedgerRange: e.LedgerRange,
+				KeyHash: e.KeyHash, LedgerSequence: int64(e.LedgerSequence), ContractID: e.ContractID,
+				KeyType: e.KeyType, Durability: e.Durability, ClosedAt: e.ClosedAt.UnixMicro(), CreatedAt: e.CreatedAt.UnixMicro(), LedgerRange: int64(e.LedgerRange),
 				EraID: e.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.evictedKeys.Write(rows, func(r ParquetEvictedKey) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.evictedKeys.Write(rows, func(r ParquetEvictedKey) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write evicted_keys: %w", err)
 		}
 	}
@@ -1196,18 +1228,18 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 		rows := make([]ParquetContractData, len(batch.ContractData))
 		for i, d := range batch.ContractData {
 			rows[i] = ParquetContractData{
-				ContractId: d.ContractId, LedgerSequence: d.LedgerSequence, LedgerKeyHash: d.LedgerKeyHash,
+				ContractId: d.ContractId, LedgerSequence: int64(d.LedgerSequence), LedgerKeyHash: d.LedgerKeyHash,
 				ContractKeyType: d.ContractKeyType, ContractDurability: d.ContractDurability,
 				AssetCode: d.AssetCode, AssetIssuer: d.AssetIssuer, AssetType: d.AssetType,
 				BalanceHolder: d.BalanceHolder, Balance: d.Balance,
 				LastModifiedLedger: d.LastModifiedLedger, LedgerEntryChange: d.LedgerEntryChange,
 				Deleted: d.Deleted, ClosedAt: d.ClosedAt.UnixMicro(), ContractDataXDR: d.ContractDataXDR,
 				TokenName: d.TokenName, TokenSymbol: d.TokenSymbol, TokenDecimals: d.TokenDecimals,
-				CreatedAt: d.CreatedAt.UnixMicro(), LedgerRange: d.LedgerRange,
+				CreatedAt: d.CreatedAt.UnixMicro(), LedgerRange: int64(d.LedgerRange),
 				EraID: d.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.contractData.Write(rows, func(r ParquetContractData) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.contractData.Write(rows, func(r ParquetContractData) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write contract_data: %w", err)
 		}
 	}
@@ -1219,15 +1251,15 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 			rows[i] = ParquetContractCode{
 				ContractCodeHash: c.ContractCodeHash, LedgerKeyHash: c.LedgerKeyHash, ContractCodeExtV: c.ContractCodeExtV,
 				LastModifiedLedger: c.LastModifiedLedger, LedgerEntryChange: c.LedgerEntryChange,
-				Deleted: c.Deleted, ClosedAt: c.ClosedAt.UnixMicro(), LedgerSequence: c.LedgerSequence,
+				Deleted: c.Deleted, ClosedAt: c.ClosedAt.UnixMicro(), LedgerSequence: int64(c.LedgerSequence),
 				NInstructions: c.NInstructions, NFunctions: c.NFunctions, NGlobals: c.NGlobals,
 				NTableEntries: c.NTableEntries, NTypes: c.NTypes, NDataSegments: c.NDataSegments,
 				NElemSegments: c.NElemSegments, NImports: c.NImports, NExports: c.NExports,
-				NDataSegmentBytes: c.NDataSegmentBytes, CreatedAt: c.CreatedAt.UnixMicro(), LedgerRange: c.LedgerRange,
+				NDataSegmentBytes: c.NDataSegmentBytes, CreatedAt: c.CreatedAt.UnixMicro(), LedgerRange: int64(c.LedgerRange),
 				EraID: c.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.contractCode.Write(rows, func(r ParquetContractCode) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.contractCode.Write(rows, func(r ParquetContractCode) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write contract_code: %w", err)
 		}
 	}
@@ -1237,13 +1269,13 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 		rows := make([]ParquetRestoredKey, len(batch.RestoredKeys))
 		for i, r := range batch.RestoredKeys {
 			rows[i] = ParquetRestoredKey{
-				KeyHash: r.KeyHash, LedgerSequence: r.LedgerSequence, ContractID: r.ContractID,
-				KeyType: r.KeyType, Durability: r.Durability, RestoredFromLedger: r.RestoredFromLedger,
-				ClosedAt: r.ClosedAt.UnixMicro(), CreatedAt: r.CreatedAt.UnixMicro(), LedgerRange: r.LedgerRange,
+				KeyHash: r.KeyHash, LedgerSequence: int64(r.LedgerSequence), ContractID: r.ContractID,
+				KeyType: r.KeyType, Durability: r.Durability, RestoredFromLedger: int64(r.RestoredFromLedger),
+				ClosedAt: r.ClosedAt.UnixMicro(), CreatedAt: r.CreatedAt.UnixMicro(), LedgerRange: int64(r.LedgerRange),
 				EraID: r.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.restoredKeys.Write(rows, func(r ParquetRestoredKey) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.restoredKeys.Write(rows, func(r ParquetRestoredKey) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write restored_keys: %w", err)
 		}
 	}
@@ -1256,11 +1288,11 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				ContractID: c.ContractID, CreatorAddress: c.CreatorAddress, WasmHash: c.WasmHash,
 				ExecutableType: c.ExecutableType, ExternalRefOwner: c.ExternalRefOwner,
 				ExternalRefTag: c.ExternalRefTag,
-				CreatedLedger:  c.CreatedLedger, CreatedAt: c.CreatedAt.UnixMicro(), LedgerRange: c.LedgerRange,
+				CreatedLedger:  int64(c.CreatedLedger), CreatedAt: c.CreatedAt.UnixMicro(), LedgerRange: int64(c.LedgerRange),
 				EraID: c.EraID, PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.contractCreations.Write(rows, func(r ParquetContractCreation) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.contractCreations.Write(rows, func(r ParquetContractCreation) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write contract_creations: %w", err)
 		}
 	}
@@ -1294,18 +1326,21 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 	if len(batch.Ledgers) > 0 {
 		rows := make([]ParquetLedger, len(batch.Ledgers))
 		for i, l := range batch.Ledgers {
+			if l.ProtocolVersion|l.BaseFee|l.BaseReserve|l.MaxTxSetSize > math.MaxInt32 {
+				return fmt.Errorf("Ledgers row %d exceeds DuckLake signed integer range", i)
+			}
 			rows[i] = ParquetLedger{
-				Sequence:             l.Sequence,
+				Sequence:             int64(l.Sequence),
 				LedgerHash:           l.LedgerHash,
 				PreviousLedgerHash:   l.PreviousLedgerHash,
 				ClosedAtMs:           l.ClosedAtMs.UnixMicro(),
 				ClosedAt:             l.ClosedAt.UnixMicro(),
-				ProtocolVersion:      l.ProtocolVersion,
+				ProtocolVersion:      int32(l.ProtocolVersion),
 				TotalCoins:           l.TotalCoins,
 				FeePool:              l.FeePool,
-				BaseFee:              l.BaseFee,
-				BaseReserve:          l.BaseReserve,
-				MaxTxSetSize:         l.MaxTxSetSize,
+				BaseFee:              int32(l.BaseFee),
+				BaseReserve:          int32(l.BaseReserve),
+				MaxTxSetSize:         int32(l.MaxTxSetSize),
 				TransactionCount:     int32(l.TransactionCount),
 				OperationCount:       int32(l.OperationCount),
 				SuccessfulTxCount:    int32(l.SuccessfulTxCount),
@@ -1322,12 +1357,12 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				TotalFeeCharged:      l.TotalFeeCharged,
 				ContractEventsCount:  l.ContractEventsCount,
 				IngestionTimestamp:   l.IngestionTimestamp.UnixMicro(),
-				LedgerRange:          l.LedgerRange,
+				LedgerRange:          int64(l.LedgerRange),
 				EraID:                l.EraID,
 				PipelineVersion:      pw.pipelineVersion,
 			}
 		}
-		if err := pw.ledgers.Write(rows, func(r ParquetLedger) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.ledgers.Write(rows, func(r ParquetLedger) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write ledgers: %w", err)
 		}
 	}
@@ -1336,12 +1371,15 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 	if len(batch.TokenTransfers) > 0 {
 		rows := make([]ParquetTokenTransfer, len(batch.TokenTransfers))
 		for i, t := range batch.TokenTransfers {
+			if t.LedgerSequence|t.LedgerRange > math.MaxInt32 {
+				return fmt.Errorf("TokenTransfers row %d exceeds DuckLake signed integer range", i)
+			}
 			rows[i] = ParquetTokenTransfer{
-				LedgerSequence:  t.LedgerSequence,
+				LedgerSequence:  int32(t.LedgerSequence),
 				TransactionID:   t.TransactionID,
 				OperationID:     t.OperationID,
 				OperationIndex:  t.OperationIndex,
-				EventIndex:      t.EventIndex,
+				EventIndex:      int64(t.EventIndex),
 				EventType:       t.EventType,
 				From:            t.From,
 				To:              t.To,
@@ -1355,12 +1393,12 @@ func (pw *ParquetWriterFull) WriteBatch(batch *domain.BatchData) error {
 				ContractID:      t.ContractID,
 				ClosedAt:        t.ClosedAt.UnixMicro(),
 				CreatedAt:       t.CreatedAt.UnixMicro(),
-				LedgerRange:     t.LedgerRange,
+				LedgerRange:     int32(t.LedgerRange),
 				EraID:           t.EraID,
 				PipelineVersion: pw.pipelineVersion,
 			}
 		}
-		if err := pw.tokenTransfers.Write(rows, func(r ParquetTokenTransfer) uint32 { return r.LedgerRange }); err != nil {
+		if err := pw.tokenTransfers.Write(rows, func(r ParquetTokenTransfer) uint32 { return uint32(r.LedgerRange) }); err != nil {
 			return fmt.Errorf("write token_transfers: %w", err)
 		}
 	}
