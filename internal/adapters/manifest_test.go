@@ -14,7 +14,7 @@ func TestWriteAttemptManifestUsesClosedParquetArtifacts(t *testing.T) {
 		{Sequence: 10000, LedgerRange: 10000},
 		{Sequence: 10001, LedgerRange: 10000},
 	}
-	if err := writer.Write(rows, func(row ParquetLedger) uint32 { return row.LedgerRange }); err != nil {
+	if err := writer.Write(rows, func(row ParquetLedger) uint32 { return uint32(row.LedgerRange) }); err != nil {
 		t.Fatal(err)
 	}
 	if err := writer.Close(); err != nil {

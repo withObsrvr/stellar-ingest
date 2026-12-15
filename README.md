@@ -420,7 +420,9 @@ Writers target the store schema (`--ducklake-schema`, default `bronze_store`);
 readers use the view schema (`--ducklake-view-schema`, default `bronze`), which
 is the name consumers already query. That is what lets cold stop storing an
 identity three times without any reader changing. Tables are partitioned by
-`ledger_range`, so files land in `ledger_range=64000000/` directories.
+`ledger_range`, so files land in `ledger_range=64000000/` directories. New
+Parquet files use the physical Bronze catalog types, including plain UTC
+timestamps. DuckLake publication currently loads the files through SQL inserts.
 
 A column removal or type change only takes effect on files written afterwards,
 so these changes are observable on a catalog created after them — which is why

@@ -13,10 +13,13 @@ import (
 	"github.com/withObsrvr/stellar-ingest/internal/domain"
 )
 
+const parquetCheckpointFormat = "ducklake-ready-v1"
+
 // CheckpointData tracks per-shard progress for resume capability.
 type CheckpointData struct {
 	AttemptID               string                  `json:"attempt_id"`
 	Version                 string                  `json:"pipeline_version"`
+	ParquetFormat           string                  `json:"parquet_format"`
 	StartLedger             uint32                  `json:"start_ledger"`
 	EndLedger               uint32                  `json:"end_ledger"`
 	Workers                 int                     `json:"workers"`
@@ -66,19 +69,20 @@ func NewCheckpointManager(outputDir string, config domain.OrchestratorConfig) (*
 	cm := &CheckpointManager{
 		path: path,
 		data: CheckpointData{
-			AttemptID:   NewAttemptID(),
-			Version:     domain.Version,
-			StartLedger: config.StartLedger,
-			EndLedger:   config.EndLedger,
-			Workers:     config.NumWorkers,
-			StorageType: config.StorageType,
-			Bucket:      config.Bucket,
-			Network:     config.NetworkPassphrase,
-			EraID:       config.EraID,
-			LedgersFile: config.LedgersPerFile,
-			FilesPart:   config.FilesPerPartition,
-			OnlyTables:  domain.TableSetKey(config.OnlyTables),
-			TxHashIndex: config.TxHashIndexEnabled, TxHashNetwork: config.TxHashNetwork,
+			AttemptID:     NewAttemptID(),
+			Version:       domain.Version,
+			ParquetFormat: parquetCheckpointFormat,
+			StartLedger:   config.StartLedger,
+			EndLedger:     config.EndLedger,
+			Workers:       config.NumWorkers,
+			StorageType:   config.StorageType,
+			Bucket:        config.Bucket,
+			Network:       config.NetworkPassphrase,
+			EraID:         config.EraID,
+			LedgersFile:   config.LedgersPerFile,
+			FilesPart:     config.FilesPerPartition,
+			OnlyTables:    domain.TableSetKey(config.OnlyTables),
+			TxHashIndex:   config.TxHashIndexEnabled, TxHashNetwork: config.TxHashNetwork,
 			TxHashWindowLedgers: config.TxHashWindowLedgers, TxHashRunSize: config.TxHashRunSize,
 			TxHashSecretFingerprint: secretFingerprint,
 			Shards:                  make(map[int]ShardCheckpoint),
@@ -92,6 +96,7 @@ func NewCheckpointManager(outputDir string, config domain.OrchestratorConfig) (*
 		// Validate it matches current config
 		if existing.AttemptID != "" &&
 			existing.Version == domain.Version &&
+			existing.ParquetFormat == parquetCheckpointFormat &&
 			existing.StartLedger == config.StartLedger &&
 			existing.EndLedger == config.EndLedger &&
 			existing.Workers == config.NumWorkers &&

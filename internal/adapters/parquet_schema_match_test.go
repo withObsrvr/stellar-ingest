@@ -50,55 +50,8 @@ var parquetRowTypes = map[string]any{
 	"token_transfers_stream_v1":      ParquetTokenTransfer{},
 }
 
-// noProducer marks a Bronze column that v3_bronze_schema.sql declares and
-// that nothing populates — not this loader, not stellar-extract, and not
-// stellar-postgres-ingester, whose writer.go never names it either.
-//
-// The schema is described at its head as "matching PostgreSQL exactly", and
-// the hot schema accumulated these columns from migrations that added them
-// ahead of any extractor. They read NULL everywhere, from both producers, so
-// they are a schema question rather than an extraction one: either an
-// extractor should populate them or the column should be dropped. Listing
-// them here keeps that decision visible instead of letting a permanently
-// empty column look like missing data.
-const noProducer = "declared in the schema; no producer populates it, hot or cold"
-
-// libraryGap marks a column the live ingester populates from its own code
-// and that stellar-extract does not expose, so this loader cannot produce it
-// even now that it delegates. These are the genuine one-shape violations:
-// the same Bronze column holds a value in hot and NULL in cold.
-const libraryGap = "live ingester populates it; stellar-extract does not expose it"
-
-// claimableBalanceIngestedAt is the asymmetry the Parquet coverage audit also
-// records: ClaimableBalanceData carries no ingestion wall clock while the
-// other snapshot types do.
-const claimableBalanceIngestedAt = "no ingestion wall clock on this row type; see the Parquet coverage audit"
-
-// knownParquetSchemaGaps records columns the Bronze schema declares that the
-// Parquet layer does not write, and why. Shrinking it is the goal: an
-// unlisted gap fails the test, and so does an entry that is no longer true.
-var knownParquetSchemaGaps = map[string]string{
-	"claimable_balances_snapshot_v1.ingested_at": claimableBalanceIngestedAt,
-
-	"operations_row_v2.claimants_count": libraryGap,
-
-	"operations_row_v2.authorize":                         noProducer,
-	"operations_row_v2.authorize_to_maintain_liabilities": noProducer,
-	"operations_row_v2.operation_trace_code":              noProducer,
-	"operations_row_v2.trust_line_flags":                  noProducer,
-	"operations_row_v2.trustor":                           noProducer,
-
-	"transactions_row_v2.max_fee_bid":           noProducer,
-	"transactions_row_v2.soroban_fee_base":      noProducer,
-	"transactions_row_v2.soroban_fee_charged":   noProducer,
-	"transactions_row_v2.soroban_fee_refund":    noProducer,
-	"transactions_row_v2.soroban_fee_resources": noProducer,
-	"transactions_row_v2.soroban_fee_wasted":    noProducer,
-}
-
 func TestParquetColumnsMatchBronzeSchema(t *testing.T) {
 	schema := bronzeSchemaColumns(t)
-	stillMissing := map[string]bool{}
 	for table := range schema {
 		if _, ok := parquetRowTypes[table]; !ok {
 			t.Errorf("%s exists in v3_bronze_schema.sql but has no Parquet row type", table)
@@ -117,11 +70,6 @@ func TestParquetColumnsMatchBronzeSchema(t *testing.T) {
 			if got[c] {
 				continue
 			}
-			if why, known := knownParquetSchemaGaps[table+"."+c]; known {
-				t.Logf("%s.%s: not written (%s)", table, c, why)
-				stillMissing[table+"."+c] = true
-				continue
-			}
 			t.Errorf("%s.%s is a Bronze column but no Parquet field writes it, "+
 				"so it is stored NULL for every row this loader produces",
 				table, c)
@@ -134,14 +82,6 @@ func TestParquetColumnsMatchBronzeSchema(t *testing.T) {
 		}
 	}
 
-	// A baseline that outlives the gap it records is worse than no baseline:
-	// it reports the loader as lossier than it is and hides the next real
-	// gap behind an entry nobody rereads.
-	for key := range knownParquetSchemaGaps {
-		if !stillMissing[key] {
-			t.Errorf("knownParquetSchemaGaps lists %s but the Parquet layer now writes it; remove the entry", key)
-		}
-	}
 }
 
 func parquetStructColumns(row any) map[string]bool {

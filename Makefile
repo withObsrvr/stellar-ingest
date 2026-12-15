@@ -111,7 +111,7 @@ test:
 # compact-identity change is covered without a database.
 #
 # Needs podman or docker for the catalog. The DuckDB extension directory must
-# match the version the Go driver links (1.5.4), which is what
+# match the version the Go driver links (2.0.1), which is what
 # $(HOME)/.duckdb/extensions holds once the duckdb CLI has installed ducklake,
 # httpfs and postgres_scanner.
 INTEGRATION_PG_PORT ?= 55432

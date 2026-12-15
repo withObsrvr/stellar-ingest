@@ -58,7 +58,7 @@ func ParquetContractEventFromData(event domain.ContractEventData, pipelineVersio
 	SanitizeContractEventUTF8(&event)
 	return ParquetContractEvent{
 		ContractID:               event.ContractID,
-		LedgerSequence:           event.LedgerSequence,
+		LedgerSequence:           int64(event.LedgerSequence),
 		TransactionID:            event.TransactionID,
 		ClosedAt:                 event.ClosedAt.UnixMicro(),
 		EventType:                event.EventType,
@@ -74,11 +74,11 @@ func ParquetContractEventFromData(event domain.ContractEventData, pipelineVersio
 		Topic1Decoded:            event.Topic1Decoded,
 		Topic2Decoded:            event.Topic2Decoded,
 		Topic3Decoded:            event.Topic3Decoded,
-		OperationIndex:           event.OperationIndex,
+		OperationIndex:           int32(event.OperationIndex),
 		EventStream:              event.EventStream,
-		EventIndex:               event.EventIndex,
+		EventIndex:               int32(event.EventIndex),
 		CreatedAt:                event.CreatedAt.UnixMicro(),
-		LedgerRange:              event.LedgerRange,
+		LedgerRange:              int64(event.LedgerRange),
 		EraID:                    event.EraID,
 		PipelineVersion:          pipelineVersion,
 	}
