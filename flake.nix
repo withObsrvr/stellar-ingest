@@ -34,7 +34,7 @@
           # notice, because it never runs nix.
           #
           # Regenerate with `make nix-vendor-hash`.
-          vendorHash = "sha256-ltU0s3MUH0XxcuUimsaDqalncP5uSrVSpOwdfeXw/do=";
+          vendorHash = "sha256-YVZDdRojj8gV9+ejEtN2Rlkm1vT3Ej0NcPiOEkE3jvU=";
 
           # duckdb-go/v2 is cgo and bundles its own DuckDB, so unlike the other
           # Obsrvr services this cannot be built with CGO_ENABLED=0.

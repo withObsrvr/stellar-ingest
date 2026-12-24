@@ -28,7 +28,7 @@ var Version = "dev"
 // build may override it at link time from the tag, which is what makes a
 // tagged artifact say v0.2.0 and an untagged developer build say the version
 // the tree is working towards.
-var SemVer = "0.3.0"
+var SemVer = "0.4.0-alpha.1"
 
 // BuildDate is when the binary was built, RFC 3339 in UTC (CLI-13, DATA-3).
 //

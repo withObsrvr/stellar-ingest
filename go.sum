@@ -285,8 +285,8 @@ github.com/valyala/bytebufferpool v1.0.0 h1:GqA5TC/0021Y/b9FG4Oi9Mr3q7XYx6Kllzaw
 github.com/valyala/bytebufferpool v1.0.0/go.mod h1:6bBcMArwyJ5K/AmCkWv1jt77kVWyCJ6HpOuEn7z0Csc=
 github.com/valyala/fasthttp v1.34.0 h1:d3AAQJ2DRcxJYHm7OXNXtXt2as1vMDfxeIcFvhmGGm4=
 github.com/valyala/fasthttp v1.34.0/go.mod h1:epZA5N+7pY6ZaEKRmstzOuYJx9HI8DI1oaCGZpdH4h0=
-github.com/withObsrvr/stellar-extract v0.3.7 h1:Ig4LAuzrhDBV1L/ljEAUsiAX4SLntXFdkaja9eUF10g=
-github.com/withObsrvr/stellar-extract v0.3.7/go.mod h1:Y49NsC9W7AuMqyTjci+mCUrKpDFjIVcnFIkqJzu8u7Y=
+github.com/withObsrvr/stellar-extract v0.4.0-alpha.1 h1:Kv4svV3IshAGsCzL/ypztLBOtdFxX7w6etPpA1Ml/Jk=
+github.com/withObsrvr/stellar-extract v0.4.0-alpha.1/go.mod h1:Y49NsC9W7AuMqyTjci+mCUrKpDFjIVcnFIkqJzu8u7Y=
 github.com/withObsrvr/stellar-raw-ledger-origin/source v0.2.7 h1:y42MAJxQ9OT06dgMSDYTcmRAyUz+XXNEYSNi3rYL3yw=
 github.com/withObsrvr/stellar-raw-ledger-origin/source v0.2.7/go.mod h1:LylrAgV8WhuDbSK2AGWJdDOtt73sM63baa385dL4ezA=
 github.com/withObsrvr/stellar-tx-index v0.1.0 h1:IV0wgsJT+Ijd966x5PnNd8pr8sDsW7RwAsQvgQRXfBc=

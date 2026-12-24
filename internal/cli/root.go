@@ -30,7 +30,7 @@ type operation func(context.Context, app.RunRequest, app.Deps) (*app.RunResult, 
 // CommandNames are the verbs the root command accepts. The flat-form
 // dispatcher needs this list to tell a verb from a flag.
 func CommandNames() []string {
-	return []string{"extract", "validate", "load", "repair", "run", "doctor", "inspect", "wait", "version", "help", "completion"}
+	return []string{"extract", "extract-native", "validate", "load", "repair", "run", "doctor", "inspect", "wait", "version", "help", "completion"}
 }
 
 // NewRootCommand builds the command tree.
@@ -91,6 +91,7 @@ each with a _FILE form naming a file to read instead.`,
 	})
 
 	root.AddCommand(
+		newNativeCommand(out),
 		newOperationCommand("extract", "Acquire ledgers and write Bronze Parquet",
 			`Extract writes Parquet only. It does not push to DuckLake or populate the
 hot buffer, so it is the operation to use when the destination is decided
