@@ -4,6 +4,18 @@ Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 Versioning: [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html). The tool is
 pre-1.0, so a minor bump may break (VER-2).
 
+## [0.4.0-alpha.1] - 2026-12-24
+
+### Added
+
+- `extract-native` writes the nine LAKE-001 dataset families to verified local Parquet, with optional private DuckLake readback and checksum-based resume.
+- Native Bronze generation contract, legacy schema inventory, and local fixture coverage.
+
+### Fixed
+
+- Retain the cause of failed worker extraction.
+- Expose both participant fields in the legacy transfer view.
+
 ## [0.3.0] - 2026-12-15
 
 ### Changed

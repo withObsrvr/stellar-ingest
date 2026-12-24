@@ -236,7 +236,7 @@ CREATE OR REPLACE VIEW bronze.token_transfers_stream_v1 AS
              WHEN l.protocol_version >= 23 THEN 'cap67_observed'
              ELSE 'derived_from_operations'
            END AS event_provenance,
-           t.to_muxed
+           t.to_muxed, t."from", t."to"
     FROM bronze_store.token_transfers_stream_v1 t
     LEFT JOIN bronze_store.ledgers_row_v2 l
       ON l.sequence = t.ledger_sequence

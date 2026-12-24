@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -676,7 +677,8 @@ func ExtractBronzeLedger(meta domain.LedgerMeta, np string, onlyTables map[strin
 		for _, err := range extractErrors {
 			log.Printf("[Worker %d] extractor error on ledger %d: %v", workerID, meta.LedgerSequence, err)
 		}
-		return nil, fmt.Errorf("%d extractor(s) failed for ledger %d", len(extractErrors), meta.LedgerSequence)
+		return nil, fmt.Errorf("%d extractor(s) failed for ledger %d: %w",
+			len(extractErrors), meta.LedgerSequence, errors.Join(extractErrors...))
 	}
 
 	// Stamp era_id on all rows from config (avoids passing through every extractor)

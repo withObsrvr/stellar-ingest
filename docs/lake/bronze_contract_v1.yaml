@@ -1,0 +1,211 @@
+# Proposed logical inventory from LAKE-001. Physical types and coordinates
+# require SDK fixture, storage readback, and migration validation.
+contract: bronze.v1
+status: proposed
+scope_key: [network_id, chain_epoch, ledger_sequence]
+partition:
+  ledger_count: 10000
+  logical_column: partition_id
+  legacy_column: ledger_range
+  legacy_value: first_ledger_in_bucket
+logical_schema: bronze
+storage_schema: bronze_store
+scope_columns:
+  network_id: {type: text}
+  chain_epoch: {type: text}
+  ledger_sequence: {type: u32}
+  partition_id: {type: u32}
+  source_lcm_digest: {type: hash32, placement: row_or_verified_reference}
+  bronze_schema_version: {type: text, placement: row_or_manifest}
+  producer_build: {type: text, placement: row_or_manifest}
+  closed_at: {type: timestamp, placement: row_or_ledger_reference}
+datasets:
+  ledgers_v1:
+    key_suffix: []
+    grain: ledger close
+    default_storage: store
+    source: LedgerCloseMeta.LedgerHeader
+    columns:
+      ledger_hash: {type: hash32}
+      previous_ledger_hash: {type: hash32}
+      ledger_header_xdr: {type: xdr}
+      lcm_version: {type: enum}
+      protocol_version: {type: u32}
+      closed_at_ms: {type: timestamp, nullable: true}
+      close_time_native: {type: u64, unit: declared_by_era}
+      base_fee: {type: u32, unit: stroop, presence: by_era}
+      base_reserve: {type: u32, unit: stroop, presence: by_era}
+      max_tx_set_size: {type: u32, presence: by_era}
+      total_coins: {type: i64, unit: stroop, presence: by_era}
+      fee_pool: {type: i64, unit: stroop, presence: by_era}
+      source_ref: {type: text}
+      native_metadata_xdr: {type: xdr, nullable: true}
+  transactions_v1:
+    key_suffix: [tx_index]
+    grain: applied transaction record
+    default_storage: store
+    source: TxProcessing record matched to its original TxSet envelope
+    columns:
+      tx_index: {type: u32}
+      tx_id: {type: compact_id}
+      tx_hash: {type: hash32}
+      inner_tx_hash: {type: hash32, nullable: true}
+      envelope_xdr: {type: xdr}
+      result_xdr: {type: xdr}
+      transaction_meta_xdr: {type: xdr, nullable: true}
+      fee_meta_xdr: {type: xdr, nullable: true}
+      envelope_type: {type: enum}
+      result_code: {type: enum}
+      source_account_key: {type: bytes, nullable: true}
+      fee_source_key: {type: bytes, nullable: true}
+      inner_source_key: {type: bytes, nullable: true}
+      source_account_muxed_id: {type: u64, nullable: true}
+      fee_source_muxed_id: {type: u64, nullable: true}
+      fee_charged_atomic: {type: i64, unit: stroop, nullable: true}
+      fee_bid_atomic: {type: i64, unit: stroop, nullable: true}
+      memo_type: {type: enum}
+      memo_raw: {type: bytes, nullable: true}
+      account_sequence: {type: i64, nullable: true}
+      preconditions_xdr: {type: xdr, nullable: true}
+      declared_resources_xdr: {type: xdr, nullable: true}
+      source_path: {type: coord}
+  operations_v1:
+    key_suffix: [tx_index, op_index]
+    grain: declared operation occurrence
+    default_storage: store_or_exact_projection
+    source: original envelope operation array and corresponding result if present
+    columns:
+      tx_id: {type: compact_id}
+      tx_index: {type: u32}
+      op_index: {type: u32, base: 0}
+      operation_id: {type: compact_id}
+      operation_type: {type: enum}
+      operation_xdr: {type: xdr}
+      op_source_account_key: {type: bytes, nullable: true}
+      result_xdr: {type: xdr, nullable: true}
+      result_code: {type: enum, nullable: true}
+      result_present: {type: bool}
+      source_path: {type: coord}
+      effective_source: {type: bytes, nullable: true, authority: rendering}
+  ledger_entry_changes_v1:
+    key_suffix: [source_container_path, change_index]
+    grain: native change occurrence
+    default_storage: store
+    source: native LedgerEntryChanges collections
+    columns:
+      source_container_path: {type: coord}
+      change_index: {type: u32, base: 0}
+      tx_id: {type: compact_id, nullable: true}
+      tx_index: {type: u32, nullable: true}
+      op_index: {type: u32, nullable: true}
+      change_scope: {type: enum}
+      change_discriminant: {type: enum}
+      entry_type: {type: enum, presence: by_arm}
+      ledger_key_xdr: {type: xdr}
+      ledger_key_hash: {type: hash32}
+      raw_change_xdr: {type: xdr}
+      ledger_entry_xdr: {type: xdr, nullable: true}
+      last_modified_ledger: {type: u32, nullable: true}
+      source_presence: {type: enum}
+  contract_events_v1:
+    key_suffix: [tx_index, source_event_container_path, source_event_index]
+    grain: native contract or diagnostic event occurrence
+    default_storage: store
+    source: native transaction metadata event containers
+    columns:
+      tx_id: {type: compact_id}
+      tx_index: {type: u32}
+      event_stream: {type: enum}
+      source_event_container_path: {type: coord}
+      source_event_index: {type: u32, base: 0}
+      op_index: {type: u32, nullable: true}
+      event_type: {type: enum}
+      contract_address: {type: bytes, nullable: true}
+      raw_event_xdr: {type: xdr}
+      raw_diagnostic_wrapper_xdr: {type: xdr, nullable: true}
+      in_successful_contract_call: {type: bool, nullable: true}
+      tx_successful: {type: bool}
+      topics_xdr: {type: xdr}
+      data_xdr: {type: xdr}
+  trade_claims_v1:
+    key_suffix: [tx_index, op_index, claim_container_path, claim_index]
+    grain: native claim atom occurrence
+    default_storage: prefer_exact_projection
+    source: claim collections in operation results
+    columns:
+      tx_id: {type: compact_id}
+      tx_index: {type: u32}
+      op_index: {type: u32}
+      claim_container_path: {type: coord}
+      claim_index: {type: u32, base: 0}
+      claim_discriminant: {type: enum}
+      raw_claim_xdr: {type: xdr}
+      selling_asset: {type: bytes, presence: by_arm}
+      buying_asset: {type: bytes, presence: by_arm}
+      amount_sold: {type: i64, unit: atomic, presence: by_arm}
+      amount_bought: {type: i64, unit: atomic, presence: by_arm}
+      offer_id: {type: i64, nullable: true}
+      offer_account: {type: bytes, nullable: true}
+      pool_id: {type: hash32, nullable: true}
+  evictions_v1:
+    key_suffix: [native_eviction_container_path, index]
+    grain: native eviction occurrence
+    default_storage: store_or_exact_projection
+    source: native close metadata eviction collections
+    columns:
+      native_eviction_container_path: {type: coord}
+      index: {type: u32, base: 0}
+      eviction_class: {type: enum, presence: by_arm}
+      raw_eviction_xdr: {type: xdr}
+      ledger_key_xdr: {type: xdr}
+      ledger_key_hash: {type: hash32}
+      archived_entry_xdr: {type: xdr, nullable: true}
+  restorations_v1:
+    key_suffix: [native_restoration_container_path, index]
+    grain: native restoration occurrence
+    default_storage: prefer_exact_projection
+    source: restore arms of ledger entry changes and any additional applicable native collections
+    columns:
+      native_restoration_container_path: {type: coord}
+      index: {type: u32, base: 0}
+      raw_restoration_xdr: {type: xdr}
+      ledger_key_xdr: {type: xdr, presence: by_arm}
+      restored_entry_xdr: {type: xdr, nullable: true}
+      tx_index: {type: u32, nullable: true}
+      op_index: {type: u32, nullable: true}
+      restored_from_ledger: {type: u32, nullable: true}
+  ledger_upgrades_v1:
+    key_suffix: [native_upgrade_collection_path, index]
+    grain: native upgrade occurrence
+    default_storage: store_or_exact_projection
+    source: native SCP close value and applied upgrade metadata in distinct containers
+    columns:
+      native_upgrade_collection_path: {type: coord}
+      index: {type: u32, base: 0}
+      upgrade_discriminant: {type: enum}
+      raw_upgrade_xdr: {type: xdr}
+      change_container_path: {type: coord, nullable: true}
+
+# Initial ownership only. The column-by-column compatibility map is pending.
+legacy_interfaces:
+  ledgers_row_v2: [bronze.ledgers_v1]
+  transactions_row_v2: [bronze.transactions_v1, silver.transaction_receipts_v1]
+  operations_row_v2: [bronze.operations_v1, silver.contract_invocations_v1, silver.contract_call_edges_v1]
+  contract_events_stream_v1: [bronze.contract_events_v1]
+  evicted_keys_state_v1: [bronze.evictions_v1]
+  restored_keys_state_v1: [bronze.restorations_v1]
+  trades_row_v1: [bronze.trade_claims_v1, silver.trades_v1]
+  effects_row_v1: [silver.effects_v1]
+  accounts_snapshot_v1: [silver.account_state_history_v1]
+  trustlines_snapshot_v1: [silver.trustline_state_history_v1]
+  account_signers_snapshot_v1: [silver.account_signer_history_v1]
+  native_balances_snapshot_v1: [silver.native_balance_history_v1]
+  offers_snapshot_v1: [silver.offer_state_history_v1]
+  liquidity_pools_snapshot_v1: [silver.liquidity_pool_history_v1]
+  claimable_balances_snapshot_v1: [silver.claimable_balance_history_v1]
+  contract_data_snapshot_v1: [silver.contract_data_history_v1]
+  contract_code_snapshot_v1: [silver.contract_code_history_v1]
+  ttl_snapshot_v1: [silver.ttl_history_v1]
+  config_settings_snapshot_v1: [silver.network_config_history_v1]
+  contract_creations_v1: [silver.contract_deployments_v1]
+  token_transfers_stream_v1: [silver.token_movements_v1]
